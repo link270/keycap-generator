@@ -17,13 +17,14 @@ from mesh import inspect_stl
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / "scad" / "keycap.scad"
 DEFAULTS = {
-    "width_u": 1, "row": 3, "key_pitch": 19.05,
+    "width_u": 1, "depth_u": 1, "row": 3, "key_pitch": 19.05,
     "base_width": 18.2, "base_depth": 18.2, "top_width": 13.8, "top_depth": 14.4,
     "height": 9.4, "top_tilt": 5, "corner_radius": 0.8, "wall": 1.2, "roof": 1.6,
     "dish_depth": 0.7, "stem_diameter": 6.2, "stem_bottom": 0,
     "socket_span": 4.1, "socket_arm": 1.17, "socket_depth": 3.8, "socket_fit": 0.1,
+    "stabilizer_spacing": 0, "stabilizer_axis": "x", "stabilizer_fit": 0.1,
     "entry_chamfer": 0.15, "legend_mode": "recessed", "legend": "A",
-    "legend_font": "Liberation Sans:style=Bold", "legend_size": 5, "legend_depth": 0.6,
+    "legend_font": "Liberation Sans:style=Bold", "legend_size": 5, "legend_width": 0, "legend_depth": 0.6,
     "legend_x": 0, "legend_y": 0, "orientation": "front",
 }
 RESERVED = {"con", "prn", "aux", "nul", *(f"{p}{i}" for p in ("com", "lpt") for i in range(1, 10))}
@@ -59,7 +60,16 @@ def validate(p):
     def require(condition, message):
         if not condition:
             raise ValueError(message)
-    require(p["row"] == 3 and p["width_u"] == 1, "Currently supports only row 3, width_u 1")
+    require(p["row"] in range(6), "Row must be 0 through 5")
+    require(1 <= p["width_u"] <= 6.25 and p["width_u"]*4 == int(p["width_u"]*4), "Width must be quarter units from 1 to 6.25")
+    require(p["depth_u"] == 1 or (p["depth_u"] == 2 and p["width_u"] == 1), "Only 1u-deep or 1x2u keys are supported")
+    tw = p["top_width"]+(p["width_u"]-1)*p["key_pitch"]
+    td = p["top_depth"]+(p["depth_u"]-1)*p["key_pitch"]
+    require(p["stabilizer_axis"] in ("x", "y") and p["stabilizer_spacing"] >= 0, "Invalid stabilizer placement")
+    if p["stabilizer_spacing"]:
+        require(2*p["stem_diameter"] < p["stabilizer_spacing"] < (tw if p["stabilizer_axis"] == "x" else td)-p["stem_diameter"]-2*p["wall"], "Stabilizers intersect mounts or walls")
+        stab_span, stab_arm = p["socket_span"]+p["stabilizer_fit"], p["socket_arm"]+p["stabilizer_fit"]
+        require(stab_span > stab_arm > 0 and p["stem_diameter"]/2-math.hypot(stab_span/2+p["entry_chamfer"], stab_arm/2+p["entry_chamfer"]) >= .6, "Invalid stabilizer fit/wall")
     require(p["orientation"] in ("front", "upright"), "Unsupported orientation")
     require(p["legend_mode"] in ("blank", "recessed", "multicolor"), "Unsupported legend mode")
     require(15 <= p["key_pitch"] <= 25, "key_pitch must be between 15 and 25 mm")
@@ -69,9 +79,9 @@ def validate(p):
     top_min = min(p["top_width"], p["top_depth"])
     require(0 < p["corner_radius"] < top_min / 2, "Invalid corner radius")
     require(0.8 <= p["wall"] < top_min / 4 and p["roof"] >= 0.8, "Invalid wall/roof thickness")
-    require(0 < p["dish_depth"] < p["top_width"] / 2, "Invalid dish depth")
+    require(0 <= p["dish_depth"] < p["top_width"] / 2, "Invalid dish depth")
     slope = math.tan(math.radians(p["top_tilt"]))
-    require(p["height"] - abs(slope)*p["top_depth"]/2 > p["roof"]+p["dish_depth"]+1,
+    require(p["height"] - abs(slope)*td/2 > p["roof"]+p["dish_depth"]+1,
             "Insufficient rim height for the requested roof/dish")
     span, arm = p["socket_span"] + p["socket_fit"], p["socket_arm"] + p["socket_fit"]
     require(p["socket_span"] > 0 and p["socket_arm"] > 0 and span > arm > 0, "Invalid socket cross")
@@ -81,37 +91,40 @@ def validate(p):
     require(p["stem_diameter"]/2-math.hypot(span/2+p["entry_chamfer"], arm/2+p["entry_chamfer"]) >= 0.6,
             "Socket leaves less than 0.6 mm of mount wall")
     require(p["stem_diameter"]+2*p["wall"] < top_min, "Mount intersects cavity walls")
-    top_minimum = p["height"]-p["dish_depth"]-abs(slope)*p["stem_diameter"]/2
+    top_minimum = p["height"]-p["dish_depth"]-abs(slope)*(p["stem_diameter"]/2+(p["stabilizer_spacing"]/2 if p["stabilizer_axis"] == "y" else 0))
     require(p["stem_bottom"]+p["socket_depth"]+0.8 < top_minimum-(p["legend_depth"] if p["legend_mode"] != "blank" else 0),
             "Socket is too deep to retain a closed top below the legend")
     require(p["stem_bottom"] < top_minimum-p["roof"], "Mount cannot connect to roof")
     require(0 < p["legend_size"] <= 6 and len(p["legend_font"]) in range(1, 161), "Invalid legend size/font")
-    require(abs(p["legend_x"])+p["legend_size"] < p["top_width"]/2-p["corner_radius"] and
-            abs(p["legend_y"])+p["legend_size"] < p["top_depth"]/2-p["corner_radius"], "Legend outside safe area")
+    require(p["legend_width"] >= 0, "Invalid legend width")
+    lx = p["legend_width"]/2 if p["legend_width"] else p["legend_size"]
+    ly = p["legend_size"]/2 if p["legend_width"] else p["legend_size"]
+    require(abs(p["legend_x"])+lx < tw/2-p["corner_radius"]-.5 and
+            abs(p["legend_y"])+ly < td/2-p["corner_radius"]-.5, "Legend outside safe area")
     if p["legend_mode"] != "blank":
-        require(len(p["legend"]) == 1 and 33 <= ord(p["legend"]) <= 126, "Legends must be one printable ASCII glyph")
+        require(1 <= len(p["legend"]) <= 12 and p["legend"].strip() and all(32 <= ord(c) <= 126 for c in p["legend"]), "Use 1-12 printable ASCII characters")
+        require(len(p["legend"]) == 1 or p["legend_width"] > 0, "Text legends require an explicit legend_width")
         require(p["legend_depth"] > 0 and p["roof"]-p["legend_depth"] >= 0.8,
                 "Legend must leave at least 0.8 mm of roof backing")
     return p
 
 
 def load_keys(path):
-    config = fields(read_json(path), {"schema_version", "profile", "settings", "keys"}, "config")
+    config = fields(read_json(path), {"schema_version", "profile", "settings", "keys", "expected_count"}, "config")
     if type(config.get("schema_version")) is not int or config["schema_version"] != 1:
         raise ValueError("schema_version must be 1")
     if not isinstance(config.get("profile"), str) or not config["profile"]:
         raise ValueError("profile must name a JSON file relative to the config")
     profile_path = (path.parent / config["profile"]).resolve()
     profile = fields(read_json(profile_path), {"name", "description", "settings", "rows"}, "profile")
-    rows = fields(profile.get("rows"), {"3"}, "profile.rows")
-    if "3" not in rows:
-        raise ValueError("Profile must define row 3")
+    rows = fields(profile.get("rows"), {str(i) for i in range(6)}, "profile.rows")
     base = DEFAULTS | settings(profile.get("settings", {}), "profile.settings")
-    base |= settings(rows["3"], "profile.rows.3")
-    base |= settings(config.get("settings", {}), "config.settings")
+    batch = settings(config.get("settings", {}), "config.settings")
     entries = config.get("keys")
     if not isinstance(entries, list) or not entries:
         raise ValueError("keys must be a nonempty list")
+    if "expected_count" in config and (type(config["expected_count"]) is not int or config["expected_count"] != len(entries)):
+        raise ValueError("Key count does not match expected_count")
     result = {}
     for entry in entries:
         fields(entry, {"id", "settings"}, "key")
@@ -121,7 +134,14 @@ def load_keys(path):
         if key in result:
             raise ValueError(f"Duplicate key id: {key}")
         try:
-            result[key] = validate(base | settings(entry.get("settings", {}), f"{key}.settings"))
+            overrides = settings(entry.get("settings", {}), f"{key}.settings")
+            row = overrides.get("row", batch.get("row", base["row"]))
+            if type(row) is not int or str(row) not in rows:
+                raise ValueError(f"Profile has no row {row}")
+            row_settings = settings(rows[str(row)], f"profile.rows.{row}")
+            if "row" in row_settings:
+                raise ValueError("Profile row settings cannot change the row identifier")
+            result[key] = validate(base | row_settings | batch | overrides | {"row": row})
         except ValueError as exc:
             raise ValueError(f"{key}: {exc}") from exc
     return result, profile_path
@@ -172,6 +192,7 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, help="Default: project/output/<config stem>")
     parser.add_argument("--keys", nargs="+", help="Export only these key IDs")
     parser.add_argument("--orientation", choices=("front", "upright"))
+    parser.add_argument("--legend-mode", choices=("blank", "recessed", "multicolor"), help="Override nonblank legends; multicolor uses at least 1.2 mm color / 2 mm roof")
     parser.add_argument("--openscad", help="OpenSCAD executable; prefer openscad.com on Windows")
     parser.add_argument("--dry-run", action="store_true", help="Validate and list keys without OpenSCAD")
     parser.add_argument("--force", action="store_true", help="Replace matching exports after all renders succeed")
@@ -187,6 +208,14 @@ def main(argv=None):
         if args.orientation:
             for p in keys.values():
                 p["orientation"] = args.orientation
+        if args.legend_mode:
+            for p in keys.values():
+                if p["legend_mode"] != "blank" or args.legend_mode == "blank":
+                    p["legend_mode"] = args.legend_mode
+                    if args.legend_mode == "multicolor":
+                        p["legend_depth"] = max(1.2, p["legend_depth"])
+                        p["roof"] = max(p["roof"], p["legend_depth"]+.8)
+                    validate(p)
         if args.dry_run:
             for key, p in keys.items():
                 print(f"{key}: {p['legend_mode']}, fit +{p['socket_fit']:g} mm, {p['orientation']}")

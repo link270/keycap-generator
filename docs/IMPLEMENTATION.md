@@ -11,9 +11,10 @@ Build a configurable OpenSCAD generator that produces printable keycaps, startin
 - [x] Implement Phase 1 geometry/export and generate the calibration batch.
 - [x] Run software, mesh, and automated slicer checks.
 - [x] Implement Phase 2 aligned multicolor parts and verify five paired samples.
+- [x] Implement Phase 3 rows, text, and provisional ANSI 104; export and slice the full set.
 - [ ] Physically print and validate switch fit, travel, and print quality.
 
-As of 2026-10-08, Phase 1 and Phase 2 software are implemented. Nine single-material calibration STLs and five multicolor pairs have passed software/mesh checks and generic slicing. Physical validation is pending for both phases. Later phases and the UI are not implemented. Phase 1 is committed locally as `8a622df`; Phase 2 is uncommitted. No push has been requested.
+As of 2026-10-08, Phases 1-3 software are implemented. Phase 3 adds 104 single-material keys and four multicolor sample pairs, all exported and sliced. Eighteen full-set keys have slicer stability warnings; support-free printing is unresolved for the new shapes. Physical validation is pending for all phases, so their physical completion gates remain open. Phases 4-6 and the UI are not implemented. Phase 1 is committed locally as `8a622df`; Phase 2 is committed locally as `dbadf7b`; Phase 3 is uncommitted. No push has been requested.
 
 ## Decisions to preserve
 
@@ -22,7 +23,7 @@ As of 2026-10-08, Phase 1 and Phase 2 software are implemented. Nine single-mate
 - Treat support-free printing as a measured goal. Inspect internal roofs, horizontal mount openings, bridging, contact area, and seams. A brim may help adhesion but does not solve unsupported geometry.
 - Start with a configurable Cherry MX-style cross mount. Separate nominal interface dimensions from measured printing compensation; avoid one global scale factor that also changes the outside of the cap.
 - Start with one Cherry-like sculpted profile. This is a proposed initial preset, not a claim of exact commercial geometry. Record reliable dimensions or measurements before claiming fidelity. OSA and additional presets come later.
-- Proposed first full layout: ANSI 104, including the number pad. Confirm the actual target keyboard, bottom row, spacebar, and stabilizer arrangement before expanding the batch into a full set.
+- User-selected provisional layout: conventional ANSI 104, 6.25u spacebar, seven 1.25u bottom modifiers, and Cherry-style cross stabilizers. Nominal spacings are documented in docs/ansi104.md; actual hardware dimensions and fit still need confirmation before printing the full set.
 - Standard recessed legends and flush multicolor legends should not require visible stencil bridges. Retain sufficient backing beneath recesses and support letter islands through the cap/carrier where needed.
 - Prefer translucent inserts or backing for shine-through. Keep open cutouts optional, with bridges where necessary; do not default to fully open holes.
 - Keep the OpenSCAD geometry usable without the future UI. Use a small Python export helper and one consistent configuration format for both batch and later UI use.
@@ -65,10 +66,12 @@ Completion: a slicer-recognized multicolor key has a flush legend and prints suc
 
 ## Phase 3  Rows and a complete keyboard set
 
-- [ ] Extend the initial profile to all required rows, wide modifiers, and the spacebar. Encode explicit row assignments and key widths rather than guessing them from legends.
-- [ ] Add stabilizer mounts using the target hardware's measured or documented spacing. Validate a stabilized modifier and the target spacebar before generating the full set.
-- [ ] Support selecting keys by identifier, batches, and the complete layout. Include ordinary text legends and a deliberate approach for symbols/font coverage.
-- [ ] Generate every configured key; check expected counts, unique filenames, mesh validity, dimensions, and multipart alignment. Inspect representative rows and widths in the slicer.
+- [x] Extend the initial profile to all required rows, wide modifiers, and the spacebar. Encode explicit row assignments and key widths rather than guessing them from legends.
+- [x] Add tunable stabilizer mounts using documented nominal 23.8/100 mm spacing. Render and measure a stabilized modifier, vertical numpad key, and spacebar before full digital export.
+- [ ] Physically validate a stabilized modifier and spacebar before a full print run. Digital exports are provisional and available for inspection ahead of this physical gate.
+- [x] Support selecting keys by identifier, batches, and the complete layout. Include ordinary text legends and a deliberate approach for symbols/font coverage.
+- [x] Generate all 104 configured keys; check counts, filenames, mesh validity, dimensions, and bed placement. Slice every key at 0.2 mm; 18 have documented warnings. Verify four multicolor text pairs and geometry alignment on Enter.
+- [x] Slice Escape, Backspace, spacebar, and numpad Enter at 0.15 and 0.3 mm; warnings persist on the challenging shapes. These endpoints are not physically tested.
 - [ ] Physically verify row samples, neighboring-key clearance, wide-key travel, stabilizer fit, and spacebar warping. Test 0.15 and 0.3 mm layers on representative challenging samples.
 
 Completion: the selected layout exports completely, with a documented usable profile and explicit limits on physically validated keys/settings.
@@ -110,10 +113,10 @@ At the end of a work session, update completed checkboxes, decisions that change
 
 ## Handoff notes
 
-- Current phase: Phases 1 and 2 software complete; physical calibration pending. See docs/calibration.md for settings, trial history, and measured-result template.
-- Next action: slice and physically print blank plus fit-000/010/020 on the selected machine/material. Start with fit-020, compare fit and full travel, then print the recessed samples. Import a multicolor pair using docs/multicolor.md, inspect both filament paths, and print A plus the small exclamation mark. Recheck clearance with the thicker multicolor roof. Record results before declaring either baseline calibrated.
+- Current phase: Phases 1-3 software complete; physical calibration pending. See docs/calibration.md for settings, trial history, and measured-result template.
+- Next action: slice and physically print blank plus fit-000/010/020 on the selected machine/material. Start with fit-020, compare fit and full travel, then print the recessed samples. Import a multicolor pair using docs/multicolor.md, inspect both filament paths, and print A plus the small exclamation mark. Recheck clearance with the thicker multicolor roof. Then test a stabilized modifier, spacebar, representative rows, and vertical numpad keys using docs/ansi104.md. Resolve overhang/adhesion warnings on the actual machine profile before a full print run; a 5 mm brim cleared the generic numpad Enter adhesion warning. Record results before declaring any baseline calibrated.
 - Hardware targets: Prusa MK3S+ or Bambu Lab P1S, PLA or PETG, and standard MX-style cross switches. Exact machine/material profile and switch model remain to be recorded for each physical run. Other printers/materials can use the STL/configuration workflow with their own calibration.
-- Verification: 17 unit tests, 5 actual-render geometry tests, and 1 multipart slicer integration test passed across targeted runs. All 9 single-material STLs and 5 multicolor pairs passed their documented checks in PrusaSlicer 2.9.3 at 0.2 mm. No physical prints have been performed. A recessed mount and no-brim trial had slicer warnings; preserve the documented trial history.
-- Scope limits: one approximate home-row 1u profile; blank/recessed/multicolor single ASCII glyphs only. Wider keys, additional rows, split inserts, and UI remain later phases. Multicolor exports share one print transform; never independently ground the legend. No production 3MF exporter yet.
-- Needed before full-set expansion: confirm keyboard layout, stabilizer type/spacing, and spacebar size.
-- Repository: local main branch initialized; origin is https://github.com/link270/keycap-generator.git and private visibility was verified. Phase 1 baseline committed locally as `8a622df` at the user's request; Phase 2 changes are uncommitted. No push requested; the remote remains empty.
+- Verification: 20 unit tests, 7 actual-render geometry tests, and 1 multipart slicer integration test passed across full and targeted runs. All 104 Phase 3 STLs passed mesh/dimension/bed checks and sliced at 0.2 mm; 18 keys have stability warnings (16 overhang/loose-extrusion, two adhesion). Four new text pairs have both material toolpaths. Earlier nine single-material samples and five pairs retain their documented evidence. No physical prints have been performed.
+- Scope limits: one approximate six-row profile; rectangular ANSI sizes, a flat spacebar, and blank/recessed/multicolor ASCII text. No secondary shifted legends, tactile homing marks, Unicode icons, ISO Enter, split inserts, or UI. Multicolor exports share one print transform; never independently ground the legend. No production 3MF exporter yet. Direct SCAD use needs manual row height/tilt; the JSON helper resolves row presets.
+- Needed before full-set printing: measure actual stabilizers, validate socket fit/full travel, and resolve recorded overhang/adhesion warnings. The user approved ANSI 104 as a provisional preset.
+- Repository: local main branch initialized; origin is https://github.com/link270/keycap-generator.git and private visibility was verified. Phase 1 baseline committed locally as `8a622df` at the user's request; Phase 2 committed as `dbadf7b`; Phase 3 changes are uncommitted. No push requested; the remote remains empty.

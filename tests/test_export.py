@@ -42,10 +42,10 @@ class ConfigurationTests(unittest.TestCase):
             self.assertEqual(keys["b"]["wall"], 1.5)
 
     def test_invalid_geometry_and_unsupported_modes(self):
-        cases = [{"width_u": 2}, {"row": 1}, {"wall": True}, {"height": float("nan")},
+        cases = [{"width_u": .5}, {"row": 6}, {"wall": True}, {"height": float("nan")},
                  {"legend_mode": "through_cut"}, {"legend": "AB"}, {"legend_depth": 1},
                  {"socket_depth": 8}, {"socket_depth": .05}, {"stem_diameter": 6.05, "socket_fit": .2}, {"socket_fit": 2}, {"stem_diameter": 4},
-                 {"legend_y": 5}, {"top_depth": 19}, {"dish_depth": 0}, {"roof": 8}]
+                 {"legend_y": 5}, {"top_depth": 19}, {"dish_depth": -1}, {"roof": 8}]
         for changes in cases:
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 export.validate(export.DEFAULTS | changes)

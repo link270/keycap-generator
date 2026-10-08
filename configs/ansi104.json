@@ -1,0 +1,1045 @@
+{
+  "schema_version": 1,
+  "profile": "profiles/cherry-like.json",
+  "expected_count": 104,
+  "settings": {
+    "orientation": "front"
+  },
+  "keys": [
+    {
+      "id": "escape",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "Esc",
+        "legend_size": 2.8,
+        "legend_width": 9
+      }
+    },
+    {
+      "id": "f1",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "F1",
+        "legend_size": 2.8,
+        "legend_width": 6
+      }
+    },
+    {
+      "id": "f2",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "F2",
+        "legend_size": 2.8,
+        "legend_width": 6
+      }
+    },
+    {
+      "id": "f3",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "F3",
+        "legend_size": 2.8,
+        "legend_width": 6
+      }
+    },
+    {
+      "id": "f4",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "F4",
+        "legend_size": 2.8,
+        "legend_width": 6
+      }
+    },
+    {
+      "id": "f5",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "F5",
+        "legend_size": 2.8,
+        "legend_width": 6
+      }
+    },
+    {
+      "id": "f6",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "F6",
+        "legend_size": 2.8,
+        "legend_width": 6
+      }
+    },
+    {
+      "id": "f7",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "F7",
+        "legend_size": 2.8,
+        "legend_width": 6
+      }
+    },
+    {
+      "id": "f8",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "F8",
+        "legend_size": 2.8,
+        "legend_width": 6
+      }
+    },
+    {
+      "id": "f9",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "F9",
+        "legend_size": 2.8,
+        "legend_width": 6
+      }
+    },
+    {
+      "id": "f10",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "F10",
+        "legend_size": 2.8,
+        "legend_width": 9
+      }
+    },
+    {
+      "id": "f11",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "F11",
+        "legend_size": 2.8,
+        "legend_width": 9
+      }
+    },
+    {
+      "id": "f12",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "F12",
+        "legend_size": 2.8,
+        "legend_width": 9
+      }
+    },
+    {
+      "id": "print-screen",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "PrtSc",
+        "legend_size": 2.8,
+        "legend_width": 9.8
+      }
+    },
+    {
+      "id": "scroll-lock",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "ScrLk",
+        "legend_size": 2.8,
+        "legend_width": 9.8
+      }
+    },
+    {
+      "id": "pause",
+      "settings": {
+        "row": 0,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "Pause",
+        "legend_size": 2.8,
+        "legend_width": 9.8
+      }
+    },
+    {
+      "id": "grave",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "`"
+      }
+    },
+    {
+      "id": "1",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "1"
+      }
+    },
+    {
+      "id": "2",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "2"
+      }
+    },
+    {
+      "id": "3",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "3"
+      }
+    },
+    {
+      "id": "4",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "4"
+      }
+    },
+    {
+      "id": "5",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "5"
+      }
+    },
+    {
+      "id": "6",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "6"
+      }
+    },
+    {
+      "id": "7",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "7"
+      }
+    },
+    {
+      "id": "8",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "8"
+      }
+    },
+    {
+      "id": "9",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "9"
+      }
+    },
+    {
+      "id": "0",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "0"
+      }
+    },
+    {
+      "id": "minus",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "-"
+      }
+    },
+    {
+      "id": "equals",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "="
+      }
+    },
+    {
+      "id": "backspace",
+      "settings": {
+        "row": 1,
+        "width_u": 2,
+        "depth_u": 1,
+        "legend": "Back",
+        "legend_size": 2.8,
+        "legend_width": 12,
+        "stabilizer_spacing": 23.8
+      }
+    },
+    {
+      "id": "insert",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "Ins",
+        "legend_size": 2.8,
+        "legend_width": 9
+      }
+    },
+    {
+      "id": "home",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "Home",
+        "legend_size": 2.8,
+        "legend_width": 9.8
+      }
+    },
+    {
+      "id": "page-up",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "PgUp",
+        "legend_size": 2.8,
+        "legend_width": 9.8
+      }
+    },
+    {
+      "id": "num-lock",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "Num",
+        "legend_size": 2.8,
+        "legend_width": 9
+      }
+    },
+    {
+      "id": "num-divide",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "/"
+      }
+    },
+    {
+      "id": "num-multiply",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "*"
+      }
+    },
+    {
+      "id": "num-minus",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "-"
+      }
+    },
+    {
+      "id": "tab",
+      "settings": {
+        "row": 2,
+        "width_u": 1.5,
+        "depth_u": 1,
+        "legend": "Tab",
+        "legend_size": 2.8,
+        "legend_width": 9
+      }
+    },
+    {
+      "id": "q",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "Q"
+      }
+    },
+    {
+      "id": "w",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "W"
+      }
+    },
+    {
+      "id": "e",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "E"
+      }
+    },
+    {
+      "id": "r",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "R"
+      }
+    },
+    {
+      "id": "t",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "T"
+      }
+    },
+    {
+      "id": "y",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "Y"
+      }
+    },
+    {
+      "id": "u",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "U"
+      }
+    },
+    {
+      "id": "i",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "I"
+      }
+    },
+    {
+      "id": "o",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "O"
+      }
+    },
+    {
+      "id": "p",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "P"
+      }
+    },
+    {
+      "id": "bracket-left",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "["
+      }
+    },
+    {
+      "id": "bracket-right",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "]"
+      }
+    },
+    {
+      "id": "backslash",
+      "settings": {
+        "row": 2,
+        "width_u": 1.5,
+        "depth_u": 1,
+        "legend": "\\"
+      }
+    },
+    {
+      "id": "delete",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "Del",
+        "legend_size": 2.8,
+        "legend_width": 9
+      }
+    },
+    {
+      "id": "end",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "End",
+        "legend_size": 2.8,
+        "legend_width": 9
+      }
+    },
+    {
+      "id": "page-down",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "PgDn",
+        "legend_size": 2.8,
+        "legend_width": 9.8
+      }
+    },
+    {
+      "id": "num-7",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "7"
+      }
+    },
+    {
+      "id": "num-8",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "8"
+      }
+    },
+    {
+      "id": "num-9",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "9"
+      }
+    },
+    {
+      "id": "num-plus",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 2,
+        "legend": "+",
+        "stabilizer_spacing": 23.8,
+        "stabilizer_axis": "y",
+        "top_tilt": 0,
+        "height": 10.2
+      }
+    },
+    {
+      "id": "caps-lock",
+      "settings": {
+        "row": 3,
+        "width_u": 1.75,
+        "depth_u": 1,
+        "legend": "Caps",
+        "legend_size": 2.8,
+        "legend_width": 12
+      }
+    },
+    {
+      "id": "a",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "A"
+      }
+    },
+    {
+      "id": "s",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "S"
+      }
+    },
+    {
+      "id": "d",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "D"
+      }
+    },
+    {
+      "id": "f",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "F"
+      }
+    },
+    {
+      "id": "g",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "G"
+      }
+    },
+    {
+      "id": "h",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "H"
+      }
+    },
+    {
+      "id": "j",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "J"
+      }
+    },
+    {
+      "id": "k",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "K"
+      }
+    },
+    {
+      "id": "l",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "L"
+      }
+    },
+    {
+      "id": "semicolon",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": ";"
+      }
+    },
+    {
+      "id": "quote",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "'"
+      }
+    },
+    {
+      "id": "enter",
+      "settings": {
+        "row": 3,
+        "width_u": 2.25,
+        "depth_u": 1,
+        "legend": "Enter",
+        "legend_size": 2.8,
+        "legend_width": 15,
+        "stabilizer_spacing": 23.8
+      }
+    },
+    {
+      "id": "num-4",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "4"
+      }
+    },
+    {
+      "id": "num-5",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "5"
+      }
+    },
+    {
+      "id": "num-6",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "6"
+      }
+    },
+    {
+      "id": "shift-left",
+      "settings": {
+        "row": 4,
+        "width_u": 2.25,
+        "depth_u": 1,
+        "legend": "Shift",
+        "legend_size": 2.8,
+        "legend_width": 15,
+        "stabilizer_spacing": 23.8
+      }
+    },
+    {
+      "id": "z",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "Z"
+      }
+    },
+    {
+      "id": "x",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "X"
+      }
+    },
+    {
+      "id": "c",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "C"
+      }
+    },
+    {
+      "id": "v",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "V"
+      }
+    },
+    {
+      "id": "b",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "B"
+      }
+    },
+    {
+      "id": "n",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "N"
+      }
+    },
+    {
+      "id": "m",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "M"
+      }
+    },
+    {
+      "id": "comma",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": ","
+      }
+    },
+    {
+      "id": "period",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "."
+      }
+    },
+    {
+      "id": "slash",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "/"
+      }
+    },
+    {
+      "id": "shift-right",
+      "settings": {
+        "row": 4,
+        "width_u": 2.75,
+        "depth_u": 1,
+        "legend": "Shift",
+        "legend_size": 2.8,
+        "legend_width": 15,
+        "stabilizer_spacing": 23.8
+      }
+    },
+    {
+      "id": "arrow-up",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "Up",
+        "legend_size": 2.8,
+        "legend_width": 6
+      }
+    },
+    {
+      "id": "num-1",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "1"
+      }
+    },
+    {
+      "id": "num-2",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "2"
+      }
+    },
+    {
+      "id": "num-3",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "3"
+      }
+    },
+    {
+      "id": "num-enter",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 2,
+        "legend": "Ent",
+        "legend_size": 2.8,
+        "legend_width": 9,
+        "stabilizer_spacing": 23.8,
+        "stabilizer_axis": "y",
+        "top_tilt": 0,
+        "height": 10.2
+      }
+    },
+    {
+      "id": "ctrl-left",
+      "settings": {
+        "row": 5,
+        "width_u": 1.25,
+        "depth_u": 1,
+        "legend": "Ctrl",
+        "legend_size": 2.8,
+        "legend_width": 12
+      }
+    },
+    {
+      "id": "win-left",
+      "settings": {
+        "row": 5,
+        "width_u": 1.25,
+        "depth_u": 1,
+        "legend": "Win",
+        "legend_size": 2.8,
+        "legend_width": 9
+      }
+    },
+    {
+      "id": "alt-left",
+      "settings": {
+        "row": 5,
+        "width_u": 1.25,
+        "depth_u": 1,
+        "legend": "Alt",
+        "legend_size": 2.8,
+        "legend_width": 9
+      }
+    },
+    {
+      "id": "space",
+      "settings": {
+        "row": 5,
+        "width_u": 6.25,
+        "depth_u": 1,
+        "legend": " ",
+        "legend_mode": "blank",
+        "stabilizer_spacing": 100,
+        "dish_depth": 0,
+        "top_tilt": 0
+      }
+    },
+    {
+      "id": "alt-right",
+      "settings": {
+        "row": 5,
+        "width_u": 1.25,
+        "depth_u": 1,
+        "legend": "Alt",
+        "legend_size": 2.8,
+        "legend_width": 9
+      }
+    },
+    {
+      "id": "win-right",
+      "settings": {
+        "row": 5,
+        "width_u": 1.25,
+        "depth_u": 1,
+        "legend": "Win",
+        "legend_size": 2.8,
+        "legend_width": 9
+      }
+    },
+    {
+      "id": "menu",
+      "settings": {
+        "row": 5,
+        "width_u": 1.25,
+        "depth_u": 1,
+        "legend": "Menu",
+        "legend_size": 2.8,
+        "legend_width": 12
+      }
+    },
+    {
+      "id": "ctrl-right",
+      "settings": {
+        "row": 5,
+        "width_u": 1.25,
+        "depth_u": 1,
+        "legend": "Ctrl",
+        "legend_size": 2.8,
+        "legend_width": 12
+      }
+    },
+    {
+      "id": "arrow-left",
+      "settings": {
+        "row": 5,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "Left",
+        "legend_size": 2.8,
+        "legend_width": 9.8
+      }
+    },
+    {
+      "id": "arrow-down",
+      "settings": {
+        "row": 5,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "Down",
+        "legend_size": 2.8,
+        "legend_width": 9.8
+      }
+    },
+    {
+      "id": "arrow-right",
+      "settings": {
+        "row": 5,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "Right",
+        "legend_size": 2.8,
+        "legend_width": 9.8
+      }
+    },
+    {
+      "id": "num-0",
+      "settings": {
+        "row": 5,
+        "width_u": 2,
+        "depth_u": 1,
+        "legend": "0",
+        "stabilizer_spacing": 23.8
+      }
+    },
+    {
+      "id": "num-decimal",
+      "settings": {
+        "row": 5,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "."
+      }
+    }
+  ]
+}

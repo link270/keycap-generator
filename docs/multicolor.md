@@ -12,7 +12,7 @@ python scripts/export.py --config configs/multicolor.json
 python scripts/export.py --config configs/multicolor.json --keys color-a --output output/color-a
 ```
 
-The default destination is `output/multicolor/`. Add `--force` only to replace existing exports. Copy the configuration and change `legend`, font/size/position, or socket fit as needed. Only 1u row 3 and single printable ASCII glyphs are supported currently.
+The default destination is `output/multicolor/`. Add `--force` only to replace existing exports. Copy the configuration and change `legend`, font/size/position, or socket fit as needed. This calibration preset uses 1u row 3 and single glyphs. Phase 3 adds rows, wide keys, and fitted ASCII text; see the [ANSI guide](ansi104.md) for those exports and their slicing warnings.
 
 The preset uses `legend_depth: 1.2` and `roof: 2.0` in millimeters. Depth follows the dished surface along the key's upright Z axis; it is not slicer layer height. The 0.8 mm body backing retains letter islands. Body and legend share exact boundaries without an assembly gap. Slicing checks favored this over the initial thinner colored layer; physical calibration is pending.
 

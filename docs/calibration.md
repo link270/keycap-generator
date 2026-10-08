@@ -23,7 +23,7 @@ Use the correct machine and filament profile for physical prints. `configs/slice
 
 The unrotated model uses millimeters, X right, Y rear, and Z up, with the skirt bottom at Z=0. Looking down from above, legends face the front edge at negative Y. Front-down export rotates around X using the actual front-wall slope and places that planar face at Z=0; it does not change dimensions. The baseline front contact area is checked to exceed 100 square millimeters.
 
-Project row numbering: 0 function row, 1 number row, 2 QWERTY row, 3 home row, 4 ZXCV row, 5 bottom modifiers. Only row 3 exists in Phase 1. These are project identifiers, not an assertion that all manufacturers use this row convention. One key unit is provisionally 19.05 mm; width values other than 1u are currently rejected.
+Project row numbering: 0 function row, 1 number row, 2 QWERTY row, 3 home row, 4 ZXCV row, 5 bottom modifiers. Phase 1 uses only row 3; Phase 3 now supplies all six rows (see docs/ansi104.md). These are project identifiers, not an assertion that all manufacturers use this row convention. One key unit is provisionally 19.05 mm; Phase 1 uses 1u; Phase 3 adds quarter-unit widths through 6.25u and 1x2u numpad keys.
 
 | Parameter | Initial value and meaning |
 | --- | --- |
@@ -43,7 +43,7 @@ Shell dimensions, tilt, mount outside diameter, insertion depth, chamfer, and co
 
 The socket floor closes below the typing surface. Enlarging `socket_fit` changes only the socket, not the cap or mount outside. `stem_bottom` can recess the mount, but doing so changes clearance and print behavior; keep it at zero for the initial batch. No ribs span the switch housing cavity. Actual bottom-out, housing clearance, and neighboring-key clearance still require real hardware.
 
-Legends are deliberately limited to one printable ASCII glyph at this stage. The recess follows the dish rather than cutting a flat pocket. A central safety window prevents unusual font outlines from cutting through the side walls; unusual glyphs/fonts may be clipped and must be previewed. A/B/O/8 islands remain attached through the backing; no stencil bridges are added. Fine features may disappear in the slicer even when the STL contains them.
+The Phase 1 calibration batch uses one printable ASCII glyph. Phase 3 adds fitted ASCII text (see docs/ansi104.md). The recess follows the dish rather than cutting a flat pocket. A central safety window prevents unusual font outlines from cutting through the side walls; unusual glyphs/fonts may be clipped and must be previewed. A/B/O/8 islands remain attached through the backing; no stencil bridges are added. Fine features may disappear in the slicer even when the STL contains them.
 
 ## Batch and physical procedure
 
@@ -97,3 +97,34 @@ These are generic toolpath estimates without a purge tower, not printer-ready ma
 Trial history: the initial 0.6 mm legend layer with 1.6 mm roof retained substantially less detail; with the corrected import fixture, A used about 1.17 mm of legend filament and the small `!` only 0.01 mm. Increasing layer depth to 1.2 mm improved both, with 0.8 mm backing preserved. An earlier AMF fixture wrote duplicate rather than shared vertex indices and produced misleading toolpaths; those results are invalid and were rerun after indexing the vertices. Direct STL exports were unaffected. Classic-perimeter trials reported stability warnings; the validated baseline uses PrusaSlicer's Arachne default. Do not claim support-free physical success from the warning-free baseline.
 
 Final exports and source hashes: `output/multicolor/`. Generic AMF/3MF, slicing logs, G-code, and measured report: `work/multicolor-slicer/`. These remain ignored. See [multicolor guide](multicolor.md) for physical import and validation steps.
+
+## Phase 3 ANSI 104 evidence (2026-10-08)
+
+The user approved conventional ANSI 104 as a provisional preset. `configs/ansi104.json` contains all 104 keys; `configs/profiles/cherry-like.json` supplies approximate row geometry. See [ANSI guide](ansi104.md) for dimensions, nominal stabilizer sources, text fitting, and physical gates. No actual stabilizers have been measured.
+
+All 104 recessed/blank STLs exported with OpenSCAD 2021.01 and passed closed-edge, winding, connected-body, positive-volume, actual-width, and bed-placement checks. Source hashes match the current configuration/profile/SCAD. Geometry regressions verify actual width/depth and all three blind socket positions on Enter, spacebar, and vertical numpad Enter. Multicolor Enter body/legend volumes sum to the matching blank; sampled rays verify matching interfaces and 1.2 mm legend depth. The full and focused test runs together pass 20 unit, 7 render, and 1 slicer integration tests. An initial new-test probe touched the entry chamfer; moving the probe clear of it fixed the test without changing geometry.
+
+All 104 STLs sliced without fatal errors at the generic 0.4 mm nozzle / 0.2 mm layer baseline, supports off, and 3 mm outer brim. This includes 18 keys with stability warnings:
+
+| Warning | Key identifiers |
+| --- | --- |
+| Collapsing overhang and loose extrusions | backspace, caps-lock, enter, shift-right, ctrl-left, win-left, alt-left, space, alt-right, win-right, menu, ctrl-right, num-0 |
+| Loose extrusions | tab, backslash, shift-left |
+| Low bed adhesion | num-plus, num-enter |
+
+The other 86 keys have no reported stability warnings. A follow-up on numpad Enter at 0.2 mm with a **5 mm outer brim** cleared its adhesion warning. This was not repeated on numpad + and is not physical evidence. Brims cannot resolve the wider-key overhang warnings. Inspect these paths and use support where needed for initial calibration; do not add internal ribs without checking switch/stabilizer housing and full-travel clearance.
+
+Escape, Backspace, spacebar, and numpad Enter also slice at both 0.15 and 0.3 mm layer heights. Escape has no stability warnings; Backspace/spacebar retain overhang/loose-extrusion warnings and numpad Enter retains the adhesion warning with the 3 mm brim. Changing layer height alone did not resolve these warnings.
+
+Four multicolor text samples were exported as eight aligned STLs and sliced via the indexed AMF fixture. Each has both material toolpaths:
+
+| Key | Legend volume (mm3) | Legend filament (mm, 1.75 mm diameter) | Stability warning |
+| --- | ---: | ---: | --- |
+| enter | 22.3197 | 8.34 | Collapsing overhang / loose extrusions |
+| num-enter | 14.4729 | 5.38 | Low bed adhesion |
+| f12 | 13.7526 | 5.21 | None |
+| tab | 13.2468 | 5.01 | Collapsing overhang / loose extrusions |
+
+These toolpath quantities exclude a purge tower and do not establish small-text readability, color quality, or physical strength. The full multicolor layout has not been rendered; the four pairs exercise ordinary fitted text, rows, a wide key, and a vertical key. A full-keyboard overview assembled from the actual 104 single-material STLs was visually inspected.
+
+Exports/manifests: `output/ansi104/` and `output/ansi104-multicolor-samples/`. Generic slicing logs, G-code, and reports: `work/phase3-full/`, `work/phase3-layers/`, `work/phase3-multicolor/`, and `work/phase3-prototypes/`. All generated evidence remains ignored. Physical fit, neighboring-key clearance, row feel, stabilizer travel, spacebar warping, and support-free quality remain pending. Print the original socket-fit batch before stabilized samples and a full set.

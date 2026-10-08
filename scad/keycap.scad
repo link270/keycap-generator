@@ -1,6 +1,7 @@
-// Phases 1 and 2: provisional Cherry-like home row. Dimensions in mm.
+// Phase 3: provisional Cherry-like rows and ANSI sizes. Dimensions in mm.
 // +X right, +Y rear, +Z up; skirt bottom Z=0. See docs/calibration.md.
 width_u = 1;
+depth_u = 1;
 row = 3;
 key_pitch = 19.05;
 base_width = 18.2;
@@ -19,11 +20,15 @@ socket_span = 4.1;
 socket_arm = 1.17;
 socket_depth = 3.8;
 socket_fit = 0.1; // Total addition to each cross dimension, NOT per-side clearance.
+stabilizer_spacing = 0; // Center-to-center mm; 0 disables auxiliary mounts.
+stabilizer_axis = "x"; // [x,y]
+stabilizer_fit = 0.1;
 entry_chamfer = 0.15;
 legend_mode = "recessed"; // [blank,recessed,multicolor]
 legend = "A";
 legend_font = "Liberation Sans:style=Bold";
 legend_size = 5;
+legend_width = 0; // 0 uses font size; positive values fit text into width x size.
 legend_depth = 0.6;
 legend_x = 0;
 legend_y = 0;
@@ -31,15 +36,25 @@ orientation = "front"; // [front,upright]
 part = "assembled"; // [assembled,body,legend]
 
 $fn = 64;
+bw = base_width + (width_u-1)*key_pitch;
+bd = base_depth + (depth_u-1)*key_pitch;
+tw = top_width + (width_u-1)*key_pitch;
+td = top_depth + (depth_u-1)*key_pitch;
+mounts = stabilizer_spacing == 0 ? [[0,0]] :
+    concat([[0,0]], [for(side=[-1,1]) stabilizer_axis == "x" ?
+        [side*stabilizer_spacing/2,0] : [0,side*stabilizer_spacing/2]]);
 eps = 0.01;
-rim_front_height = height - tan(top_tilt)*top_depth/2;
-front_slope = (base_depth-top_depth)/2/rim_front_height;
+rim_front_height = height - tan(top_tilt)*td/2;
+front_slope = (bd-td)/2/rim_front_height;
 front_angle = 90 + atan(front_slope);
-dish_radius = (top_width*top_width)/(8*dish_depth) + dish_depth/2;
+dish_radius = dish_depth == 0 ? 1 : (tw*tw)/(8*dish_depth) + dish_depth/2;
 cross_span = socket_span + socket_fit;
 cross_arm = socket_arm + socket_fit;
 
-assert(width_u == 1 && row == 3, "Currently supports only 1u row 3.");
+assert(row >= 0 && row <= 5 && floor(row) == row, "Invalid row.");
+assert(width_u >= 1 && width_u <= 6.25 && floor(width_u*4) == width_u*4 && (depth_u == 1 || (depth_u == 2 && width_u == 1)), "Unsupported key dimensions.");
+assert(stabilizer_spacing >= 0 && (stabilizer_axis == "x" || stabilizer_axis == "y"), "Invalid stabilizers.");
+assert(stabilizer_spacing == 0 || (stabilizer_spacing > 2*stem_diameter && stabilizer_spacing/2+stem_diameter/2+wall < (stabilizer_axis == "x" ? tw : td)/2), "Stabilizers intersect mounts or walls.");
 assert(orientation == "front" || orientation == "upright", "Unsupported orientation.");
 assert(legend_mode == "blank" || legend_mode == "recessed" || legend_mode == "multicolor", "Unsupported legend mode.");
 assert(part == "assembled" || part == "body" || part == "legend", "Unsupported part.");
@@ -48,21 +63,24 @@ assert(base_width < key_pitch && base_depth < key_pitch, "Cap must fit the key p
 assert(top_width < base_width && top_depth < base_depth, "Shell must taper inward.");
 assert(corner_radius > 0 && corner_radius < min(top_width,top_depth)/2, "Invalid corner radius.");
 assert(wall >= 0.8 && roof >= 0.8 && wall < min(top_width,top_depth)/4, "Invalid shell thickness.");
-assert(dish_depth > 0 && dish_depth < top_width/2 && abs(top_tilt) <= 12, "Invalid dish/tilt.");
-assert(height-abs(tan(top_tilt))*top_depth/2 > roof + dish_depth + 1, "Insufficient front height.");
+assert(dish_depth >= 0 && dish_depth < top_width/2 && abs(top_tilt) <= 12, "Invalid dish/tilt.");
+assert(height-abs(tan(top_tilt))*td/2 > roof + dish_depth + 1, "Insufficient front height.");
 assert(stem_bottom >= 0 && socket_depth > 0 && entry_chamfer >= 0 && entry_chamfer <= 0.3, "Invalid mount depth/chamfer.");
 assert(socket_depth > entry_chamfer+eps, "Socket must be deeper than the entry chamfer.");
 assert(cross_arm > 0 && cross_span > cross_arm, "Invalid socket cross.");
 assert(stem_diameter/2 - sqrt(pow(cross_span/2+entry_chamfer,2)+pow(cross_arm/2+entry_chamfer,2)) >= 0.6,
        "Socket leaves less than 0.6 mm around the mount.");
+assert(stabilizer_spacing == 0 || (socket_arm+stabilizer_fit > 0 &&
+       stem_diameter/2-sqrt(pow((socket_span+stabilizer_fit)/2+entry_chamfer,2)+pow((socket_arm+stabilizer_fit)/2+entry_chamfer,2)) >= .6), "Invalid stabilizer fit/wall.");
 assert(stem_diameter+2*wall < min(top_width,top_depth), "Mount intersects cavity walls.");
-assert(stem_bottom+socket_depth+0.8 < height-dish_depth-abs(tan(top_tilt))*stem_diameter/2-(legend_mode != "blank" ? legend_depth : 0),
+assert(stem_bottom+socket_depth+0.8 < height-dish_depth-abs(tan(top_tilt))*(stem_diameter/2+(stabilizer_axis == "y" ? stabilizer_spacing/2 : 0))-(legend_mode != "blank" ? legend_depth : 0),
        "Socket approaches the typing surface.");
-assert(stem_bottom < height-dish_depth-roof-abs(tan(top_tilt))*stem_diameter/2, "Mount cannot meet roof.");
-assert(legend_mode == "blank" || (len(legend) == 1 && legend_size > 0 && legend_depth > 0 && roof-legend_depth >= 0.8),
-       "Use one glyph and retain at least 0.8 mm of roof below it.");
-assert(abs(legend_x)+legend_size < top_width/2-corner_radius &&
-       abs(legend_y)+legend_size < top_depth/2-corner_radius, "Legend position/size is outside the safe area.");
+assert(stem_bottom < height-dish_depth-roof-abs(tan(top_tilt))*(stem_diameter/2+(stabilizer_axis == "y" ? stabilizer_spacing/2 : 0)), "Mount cannot meet roof.");
+assert(legend_mode == "blank" || (len(legend) >= 1 && len(legend) <= 12 && legend_size > 0 && legend_depth > 0 && roof-legend_depth >= 0.8),
+       "Use a short legend and retain at least 0.8 mm of roof below it.");
+assert(legend_width >= 0 && (legend_mode == "blank" || len(legend) == 1 || legend_width > 0), "Text legends require legend_width.");
+assert(abs(legend_x)+(legend_width > 0 ? legend_width/2 : legend_size) < tw/2-corner_radius-.5 &&
+       abs(legend_y)+(legend_width > 0 ? legend_size/2 : legend_size) < td/2-corner_radius-.5, "Legend position/size is outside the safe area.");
 
 function outline(w,d,r) = [for (q=[0:3], j=[0:8])
     let(a=90*q+90*j/8, cx=(q==0 || q==3 ? 1 : -1)*(w/2-r),
@@ -81,51 +99,57 @@ module tapered_solid(bw,bd,tw,td,zbottom,ztop,r) {
 }
 
 module dish_cutter(zshift=0) {
-    multmatrix([[1,0,0,0],[0,1,0,0],[0,tan(top_tilt),1,0],[0,0,0,1]])
+    if(dish_depth > 0) multmatrix([[1,0,0,0],[0,1,0,0],[0,tan(top_tilt),1,0],[0,0,0,1]])
         translate([0,0,height+zshift+dish_radius-dish_depth])
-            rotate([90,0,0]) cylinder(r=dish_radius,h=base_depth*3,center=true,$fn=256);
+            rotate([90,0,0]) cylinder(r=dish_radius,h=bd*3,center=true,$fn=max(256,ceil(360/(2*acos(1-0.01/dish_radius)))));
 }
 
 module outside() {
     difference() {
-        tapered_solid(base_width,base_depth,top_width,top_depth,0,height,corner_radius);
+        tapered_solid(bw,bd,tw,td,0,height,corner_radius);
         dish_cutter();
     }
 }
 
 module cavity() {
     difference() {
-        tapered_solid(base_width-2*wall,base_depth-2*wall,
-                      top_width-2*wall,top_depth-2*wall,-eps,height-roof,
+        tapered_solid(bw-2*wall,bd-2*wall,
+                      tw-2*wall,td-2*wall,-eps,height-roof,
                       max(0.2,corner_radius-wall));
         dish_cutter(-roof);
     }
 }
 
-module cross_section(extra=0) {
+module cross_section(extra=0,fit=socket_fit) {
     offset(delta=extra) union() {
-        square([cross_span,cross_arm],center=true);
-        square([cross_arm,cross_span],center=true);
+        square([socket_span+fit,socket_arm+fit],center=true);
+        square([socket_arm+fit,socket_span+fit],center=true);
     }
 }
 
-module socket() {
-    translate([0,0,stem_bottom-eps]) linear_extrude(height=socket_depth+eps) cross_section();
+module socket(fit=socket_fit) {
+    translate([0,0,stem_bottom-eps]) linear_extrude(height=socket_depth+eps) cross_section(fit=fit);
     if(entry_chamfer > 0)
         hull() {
-            translate([0,0,stem_bottom-eps]) linear_extrude(height=eps) cross_section(entry_chamfer);
-            translate([0,0,stem_bottom+entry_chamfer]) linear_extrude(height=eps) cross_section();
+            translate([0,0,stem_bottom-eps]) linear_extrude(height=eps) cross_section(entry_chamfer,fit);
+            translate([0,0,stem_bottom+entry_chamfer]) linear_extrude(height=eps) cross_section(fit=fit);
         }
+}
+
+module legend_text() {
+    if(legend_width > 0)
+        resize([legend_width,legend_size]) text(legend,size=legend_size,font=legend_font,halign="center",valign="center");
+    else text(legend,size=legend_size,font=legend_font,halign="center",valign="center");
 }
 
 // Cut a surface-following band: recess depth is measured along the key's Z axis.
 module legend_cut() {
     intersection() {
         translate([legend_x,legend_y,-eps]) linear_extrude(height=height*3)
-            text(legend,size=legend_size,font=legend_font,halign="center",valign="center");
+            legend_text();
         // Guard exotic font outlines from cutting the side walls.
-        translate([0,0,height]) cube([top_width-2*corner_radius-1,
-                                     top_depth-2*corner_radius-1,height*3],center=true);
+        translate([0,0,height]) cube([tw-2*corner_radius-1,
+                                     td-2*corner_radius-1,height*3],center=true);
         difference() {
             outside();
             translate([0,0,-legend_depth]) outside();
@@ -137,12 +161,13 @@ module blank_keycap() {
     difference() {
         union() {
             difference() { outside(); cavity(); }
-            intersection() {
+            for(pos=mounts) intersection() {
                 outside();
-                translate([0,0,stem_bottom]) cylinder(d=stem_diameter,h=height*2);
+                translate([pos[0],pos[1],stem_bottom]) cylinder(d=stem_diameter,h=height*2);
             }
         }
-        socket();
+        for(i=[0:len(mounts)-1]) translate([mounts[i][0],mounts[i][1],0])
+            socket(i == 0 ? socket_fit : stabilizer_fit);
     }
 }
 
@@ -170,5 +195,5 @@ module keycap() {
 // Apply this transform to every part unchanged. The legend intentionally floats
 // in the shared coordinates until assembled with the body in the slicer.
 if(orientation == "front")
-    translate([0,0,base_depth/2*sin(front_angle)]) rotate([front_angle,0,0]) keycap();
+    translate([0,0,bd/2*sin(front_angle)]) rotate([front_angle,0,0]) keycap();
 else keycap();

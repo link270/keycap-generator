@@ -1,6 +1,6 @@
 {
   "name": "cherry-like",
-  "description": "Provisional sculpted 1u home row; not an exact commercial Cherry profile.",
+  "description": "Provisional sculpted ANSI rows; dimensions are design starting points, not measured commercial Cherry geometry.",
   "settings": {
     "key_pitch": 19.05,
     "base_width": 18.2,
@@ -12,5 +12,27 @@
     "corner_radius": 0.8,
     "dish_depth": 0.7
   },
-  "rows": {"3": {}}
+  "rows": {
+    "0": {
+      "height": 11.4,
+      "top_tilt": -4
+    },
+    "1": {
+      "height": 10.8,
+      "top_tilt": -3
+    },
+    "2": {
+      "height": 9.8,
+      "top_tilt": 0
+    },
+    "3": {},
+    "4": {
+      "height": 10.0,
+      "top_tilt": 9
+    },
+    "5": {
+      "height": 10.4,
+      "top_tilt": 5
+    }
+  }
 }

@@ -1,6 +1,6 @@
 # Keycap Generator
 
-An OpenSCAD keycap generator for FDM calibration with a 0.4 mm nozzle. Phases 1 and 2 implement a hollow 1u Cherry-like home-row cap, an adjustable MX-style cross socket, and blank, recessed, or flush multicolor single-character legends. This provisional profile is not an exact commercial Cherry reproduction.
+An OpenSCAD keycap generator for FDM calibration with a 0.4 mm nozzle. Phases 1-3 implement a provisional Cherry-like ANSI 104 set, adjustable MX-style switch/stabilizer sockets, and blank, recessed, or flush multicolor text legends. This provisional profile is not an exact commercial Cherry reproduction.
 
 ## Run it
 
@@ -12,6 +12,9 @@ python scripts/export.py --dry-run
 
 # Export all nine calibration keys into output/calibration/.
 python scripts/export.py
+
+# Export the complete provisional ANSI 104 set.
+python scripts/export.py --config configs/ansi104.json
 
 # Export five multicolor keys as ten aligned body/legend STLs.
 python scripts/export.py --config configs/multicolor.json
@@ -34,9 +37,15 @@ You can also open `scad/keycap.scad` directly in OpenSCAD, adjust its parameters
 
 Edit `configs/calibration.json` or copy it to another JSON file beside it and pass `--config`. Settings resolve from defaults, profile, profile row, batch settings, and finally each key's settings. The profile path is relative to the batch file. Key IDs become filenames.
 
-Currently accepts row 3, width 1u, and one printable ASCII character per recessed or multicolor legend. Unsupported rows, sizes, and material modes are rejected. Change `legend`, `legend_size`, `legend_depth`, `legend_x`, `legend_y`, `legend_font`, `socket_fit`, `wall`, or `roof` through a key's `settings`. The full setting list is at the top of the SCAD file. Font availability is local; the tested font is `Liberation Sans:style=Bold`. Inspect changed fonts for substitution or clipped outlines.
+Supports rows 0-5, quarter-unit widths from 1 to 6.25, and 1x2u vertical numpad keys. Legends accept 1-12 printable ASCII characters; multi-character text requires an explicit `legend_width` fitting box. Unsupported shapes and material modes are rejected. Change `legend`, `legend_size`, `legend_depth`, `legend_x`, `legend_y`, `legend_font`, `socket_fit`, `wall`, or `roof` through a key's `settings`. Also use `width_u`, `depth_u`, `stabilizer_spacing`, `stabilizer_axis`, and `stabilizer_fit` for wider keys. Base/top dimensions remain 1u values; the exporter does not scale switch sockets with key width. The full setting list is at the top of the SCAD file. Font availability is local; the tested font is `Liberation Sans:style=Bold`. Inspect changed fonts for substitution or clipped outlines.
 
 `socket_fit` adds a total amount to the socket span and arm thickness, without scaling the cap. It is not per-side clearance. Start with the loosest sample, `fit-020`, then compare `fit-010` and `fit-000`. Their recessed labels are 2, 1, and 0 respectively.
+
+## ANSI 104 layout
+
+`configs/ansi104.json` defines all 104 keys, including a 6.25u flat-top spacebar, 1.25u bottom modifiers, and vertical numpad +/Enter. The profile supplies provisional row heights and tilts. Stabilizers use explicit 23.8 mm or 100 mm center spacing and need hardware validation. Select any subset with `--keys`; `--legend-mode blank` or `--legend-mode multicolor` can override the supplied recessed legends. Intentional blank keys remain blank in multicolor mode.
+
+See the [ANSI layout guide](docs/ansi104.md) for dimensions, sources, abbreviations, and calibration steps. Wide-key slicing reports overhang/loose-extrusion warnings; vertical numpad samples report adhesion warnings. Physically test a stabilized modifier and spacebar before printing the complete set. Support-free performance for these new shapes is unresolved.
 
 ## Flush multicolor keys
 
@@ -48,7 +57,7 @@ In OpenSCAD, set `legend_mode="multicolor"` and use `part="assembled"` for an F5
 
 ## Print and validate
 
-Start with 0.4 mm nozzle, 0.2 mm layers, three perimeters, and a 3 mm outer brim in the exported orientation. The batch passed generic PrusaSlicer 2.9.3 slicing with supports disabled, but this is not a physical print guarantee. Use the actual printer/material profile in your slicer; the generic check configuration and scratch G-code are not printer-ready instructions.
+Start with 0.4 mm nozzle, 0.2 mm layers, three perimeters, and a 3 mm outer brim in the exported orientation. The original 1u calibration batches passed generic PrusaSlicer 2.9.3 slicing with supports disabled. Several Phase 3 shapes report warnings as noted above; neither result is a physical print guarantee. Use the actual printer/material profile in your slicer; the generic check configuration and scratch G-code are not printer-ready instructions.
 
 Calibration targets are the Prusa MK3S+ or Bambu Lab P1S using PLA or PETG and MX-style cross switches. The STL geometry is not tied to these printers. Other machines/materials need their own fit and print checks.
 
