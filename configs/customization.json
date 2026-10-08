@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "profile": "profiles/osa-like.json",
+  "expected_count": 11,
+  "keys": [
+    {
+      "id": "row-0",
+      "settings": {
+        "row": 0,
+        "legend": "0"
+      }
+    },
+    {
+      "id": "row-1",
+      "settings": {
+        "row": 1,
+        "legend": "1"
+      }
+    },
+    {
+      "id": "row-2",
+      "settings": {
+        "row": 2,
+        "legend": "2"
+      }
+    },
+    {
+      "id": "row-3",
+      "settings": {
+        "row": 3,
+        "legend": "3"
+      }
+    },
+    {
+      "id": "row-4",
+      "settings": {
+        "row": 4,
+        "legend": "4"
+      }
+    },
+    {
+      "id": "row-5",
+      "settings": {
+        "row": 5,
+        "legend": "5"
+      }
+    },
+    {
+      "id": "raised",
+      "settings": {
+        "legend_mode": "raised",
+        "legend": "A"
+      }
+    },
+    {
+      "id": "chamfered",
+      "settings": {
+        "corner_shape": "chamfered",
+        "legend": "C"
+      }
+    },
+    {
+      "id": "flat",
+      "settings": {
+        "dish_depth": 0,
+        "legend": "F"
+      }
+    },
+    {
+      "id": "multicolor",
+      "settings": {
+        "legend_mode": "multicolor",
+        "legend": "O",
+        "legend_depth": 1.2,
+        "roof": 2
+      }
+    },
+    {
+      "id": "split-window",
+      "settings": {
+        "construction": "split",
+        "legend_mode": "window",
+        "legend": "O",
+        "legend_size": 4,
+        "bridge_width": 0.8
+      }
+    }
+  ]
+}

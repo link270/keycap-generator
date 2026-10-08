@@ -1,0 +1,21 @@
+{
+  "name": "custom-example",
+  "description": "Editable example: uniform chamfered spherical caps. Design values only; calibrate before use.",
+  "settings": {
+    "height": 10.2,
+    "top_tilt": 0,
+    "dish_shape": "spherical",
+    "dish_depth": 0.6,
+    "corner_shape": "chamfered",
+    "corner_radius": 1,
+    "wall": 1.2
+  },
+  "rows": {
+    "0": {},
+    "1": {},
+    "2": {},
+    "3": {},
+    "4": {},
+    "5": {}
+  }
+}

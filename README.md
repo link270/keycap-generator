@@ -1,6 +1,6 @@
 # Keycap Generator
 
-An OpenSCAD keycap generator for FDM calibration with a 0.4 mm nozzle. Phases 1-4 implement a provisional Cherry-like ANSI 104 set, adjustable MX-style switch/stabilizer sockets, blank, recessed, or flush multicolor text legends, and separately printed shell/carrier assemblies with inserts or backed windows. This provisional profile is not an exact commercial Cherry reproduction.
+An OpenSCAD keycap generator for FDM calibration with a 0.4 mm nozzle. Phases 1-5 implement a provisional Cherry-like ANSI 104 set, adjustable MX-style switch/stabilizer sockets, blank, recessed, or flush multicolor text legends, and separately printed shell/carrier assemblies with inserts or backed windows. Additional OSA-inspired and uniform spherical presets, custom profiles, chamfered corners, and raised legends share the same generator. All presets are approximate and uncalibrated.
 
 ## Run it
 
@@ -43,6 +43,12 @@ Edit `configs/calibration.json` or copy it to another JSON file beside it and pa
 Supports rows 0-5, quarter-unit widths from 1 to 6.25, and 1x2u vertical numpad keys. Legends accept 1-12 printable ASCII characters; multi-character text requires an explicit `legend_width` fitting box. Unsupported shapes and material modes are rejected. Change `legend`, `legend_size`, `legend_depth`, `legend_x`, `legend_y`, `legend_font`, `socket_fit`, `wall`, or `roof` through a key's `settings`. Also use `width_u`, `depth_u`, `stabilizer_spacing`, `stabilizer_axis`, and `stabilizer_fit` for wider keys. Base/top dimensions remain 1u values; the exporter does not scale switch sockets with key width. The full setting list is at the top of the SCAD file. Font availability is local; the tested font is `Liberation Sans:style=Bold`. Inspect changed fonts for substitution or clipped outlines.
 
 `socket_fit` adds a total amount to the socket span and arm thickness, without scaling the cap. It is not per-side clearance. Start with the loosest sample, `fit-020`, then compare `fit-010` and `fit-000`. Their recessed labels are 2, 1, and 0 respectively.
+
+## Profiles and customization
+
+Select a preset with `--profile cherry-like`, `--profile osa-like`, or `--profile uniform-spherical`, or pass your own profile JSON path. Existing batch/per-key overrides keep precedence. `configs/customization.json` demonstrates the new surfaces and appearance modes; `configs/profiles/custom-example.json` is an editable starting point.
+
+Use `dish_shape="spherical"` for curvature across both axes, `dish_depth=0` for a flat surface, `corner_shape="chamfered"` for clipped corners, or `legend_mode="raised"` with `legend_height` for relief. See the [profile and customization guide](docs/profiles.md) for settings, precedence, sources, examples, and validation limits. OSA-inspired dimensions are project design values, not measured commercial dimensions.
 
 ## ANSI 104 layout
 

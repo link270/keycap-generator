@@ -1,0 +1,38 @@
+{
+  "name": "osa-like",
+  "description": "Approximate OSA-inspired sculpted spherical profile. All numeric dimensions are project design values, not measured Keychron OSA dimensions. See docs/profiles.md.",
+  "settings": {
+    "top_width": 14.4,
+    "top_depth": 14.4,
+    "height": 10.4,
+    "top_tilt": 5,
+    "dish_shape": "spherical",
+    "dish_depth": 0.9
+  },
+  "rows": {
+    "0": {
+      "height": 12,
+      "top_tilt": -4
+    },
+    "1": {
+      "height": 11.6,
+      "top_tilt": -3
+    },
+    "2": {
+      "height": 10.8,
+      "top_tilt": 0
+    },
+    "3": {
+      "height": 10.4,
+      "top_tilt": 5
+    },
+    "4": {
+      "height": 11,
+      "top_tilt": 9
+    },
+    "5": {
+      "height": 11.4,
+      "top_tilt": 5
+    }
+  }
+}

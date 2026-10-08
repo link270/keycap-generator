@@ -20,14 +20,14 @@ DEFAULTS = {
     "width_u": 1, "depth_u": 1, "row": 3, "key_pitch": 19.05,
     "base_width": 18.2, "base_depth": 18.2, "top_width": 13.8, "top_depth": 14.4,
     "height": 9.4, "top_tilt": 5, "corner_radius": 0.8, "wall": 1.2, "roof": 1.6,
-    "dish_depth": 0.7, "stem_diameter": 6.2, "stem_bottom": 0,
+    "dish_shape": "cylindrical", "corner_shape": "round", "dish_depth": 0.7, "stem_diameter": 6.2, "stem_bottom": 0,
     "socket_span": 4.1, "socket_arm": 1.17, "socket_depth": 3.8, "socket_fit": 0.1,
     "stabilizer_spacing": 0, "stabilizer_axis": "x", "stabilizer_fit": 0.1,
     "construction": "single", "assembly_clearance": .15, "glue_gap": .1,
     "carrier_thickness": 1.0, "bridge_width": 0, "bridge_pitch": 2.4,
     "entry_chamfer": 0.15, "legend_mode": "recessed", "legend": "A",
     "legend_font": "Liberation Sans:style=Bold", "legend_size": 5, "legend_width": 0, "legend_depth": 0.6,
-    "legend_x": 0, "legend_y": 0, "orientation": "front",
+    "legend_height": 0.6, "legend_x": 0, "legend_y": 0, "orientation": "front",
 }
 RESERVED = {"con", "prn", "aux", "nul", *(f"{p}{i}" for p in ("com", "lpt") for i in range(1, 10))}
 
@@ -74,7 +74,7 @@ def validate(p):
         require(stab_span > stab_arm > 0 and p["stem_diameter"]/2-math.hypot(stab_span/2+p["entry_chamfer"], stab_arm/2+p["entry_chamfer"]) >= .6, "Invalid stabilizer fit/wall")
     require(p["orientation"] in ("front", "upright"), "Unsupported orientation")
     require(p["construction"] in ("single", "split"), "Unsupported construction")
-    require(p["legend_mode"] in ("blank", "recessed", "multicolor", "insert", "window"), "Unsupported legend mode")
+    require(p["legend_mode"] in ("blank", "recessed", "raised", "multicolor", "insert", "window"), "Unsupported legend mode")
     split_legend = p["legend_mode"] in ("insert", "window")
     require(not split_legend or p["construction"] == "split", "Insert/window require split construction")
     require(p["construction"] != "split" or p["legend_mode"] != "multicolor", "Use insert for separately printed colors")
@@ -85,6 +85,10 @@ def validate(p):
         require(8 <= p[f"top_{axis}"] < p[f"base_{axis}"] < p["key_pitch"], f"Invalid tapered {axis}")
     require(6 <= p["height"] <= 15 and abs(p["top_tilt"]) <= 12, "Invalid height or tilt")
     top_min = min(p["top_width"], p["top_depth"])
+    require(p["corner_shape"] in ("round", "chamfered"), "Unsupported corner shape")
+    require(p["dish_shape"] in ("cylindrical", "spherical"), "Unsupported dish shape; use dish_depth=0 for flat")
+    require(p["dish_shape"] != "spherical" or p["dish_depth"] <= top_min/4, "Spherical dish is too deep")
+    require(.2 <= p["legend_height"] <= 1.2, "Raised legend height must be 0.2 to 1.2 mm")
     require(0 < p["corner_radius"] < top_min / 2, "Invalid corner radius")
     require(0.8 <= p["wall"] < top_min / 4 and p["roof"] >= 0.8, "Invalid wall/roof thickness")
     require(0 <= p["dish_depth"] < p["top_width"] / 2, "Invalid dish depth")
@@ -100,7 +104,7 @@ def validate(p):
             "Socket leaves less than 0.6 mm of mount wall")
     require(p["stem_diameter"]+2*p["wall"] < top_min, "Mount intersects cavity walls")
     top_minimum = p["height"]-p["dish_depth"]-abs(slope)*(p["stem_diameter"]/2+(p["stabilizer_spacing"]/2 if p["stabilizer_axis"] == "y" else 0))
-    require(p["stem_bottom"]+p["socket_depth"]+0.8 < top_minimum-(p["legend_depth"] if p["legend_mode"] != "blank" else 0),
+    require(p["stem_bottom"]+p["socket_depth"]+0.8 < top_minimum-(p["legend_depth"] if p["legend_mode"] in ("recessed", "multicolor") else 0),
             "Socket is too deep to retain a closed top below the legend")
     require(p["stem_bottom"] < top_minimum-p["roof"], "Mount cannot connect to roof")
     require(0 < p["legend_size"] <= 6 and len(p["legend_font"]) in range(1, 161), "Invalid legend size/font")
@@ -110,6 +114,7 @@ def validate(p):
     require(abs(p["legend_x"])+lx < tw/2-p["corner_radius"]-.5 and
             abs(p["legend_y"])+ly < td/2-p["corner_radius"]-.5, "Legend outside safe area")
     if p["construction"] == "split":
+        require(p["corner_radius"] <= p["wall"], "Split keyed pocket requires corner_radius <= wall")
         split_z = p["height"]-p["dish_depth"]-abs(slope)*td/2-p["roof"]
         require(split_z-p["glue_gap"]-p["carrier_thickness"] > p["stem_bottom"]+p["socket_depth"]+.8, "Carrier too low for blind sockets")
         require((tw if p["stabilizer_axis"] == "x" else td)/2-p["wall"]-p["assembly_clearance"] > p["stabilizer_spacing"]/2+p["stem_diameter"]/2+.8, "Carrier too small for mounts")
@@ -120,18 +125,26 @@ def validate(p):
     if p["legend_mode"] != "blank":
         require(1 <= len(p["legend"]) <= 12 and p["legend"].strip() and all(32 <= ord(c) <= 126 for c in p["legend"]), "Use 1-12 printable ASCII characters")
         require(len(p["legend"]) == 1 or p["legend_width"] > 0, "Text legends require an explicit legend_width")
-        require(split_legend or (p["legend_depth"] > 0 and p["roof"]-p["legend_depth"] >= 0.8),
+        require(split_legend or p["legend_mode"] == "raised" or (p["legend_depth"] > 0 and p["roof"]-p["legend_depth"] >= 0.8),
                 "Legend must leave at least 0.8 mm of roof backing")
     return p
 
 
-def load_keys(path):
+def resolve_profile(value):
+    """Bare preset names use configs/profiles; explicit JSON paths use the caller's cwd."""
+    candidate = ROOT / "configs/profiles" / f"{value}.json"
+    if re.fullmatch(r"[a-z0-9][a-z0-9_-]*", value) and candidate.is_file():
+        return candidate.resolve()
+    return Path(value).resolve()
+
+
+def load_keys(path, profile_override=None):
     config = fields(read_json(path), {"schema_version", "profile", "settings", "keys", "expected_count"}, "config")
     if type(config.get("schema_version")) is not int or config["schema_version"] != 1:
         raise ValueError("schema_version must be 1")
     if not isinstance(config.get("profile"), str) or not config["profile"]:
         raise ValueError("profile must name a JSON file relative to the config")
-    profile_path = (path.parent / config["profile"]).resolve()
+    profile_path = Path(profile_override).resolve() if profile_override is not None else (path.parent / config["profile"]).resolve()
     profile = fields(read_json(profile_path), {"name", "description", "settings", "rows"}, "profile")
     rows = fields(profile.get("rows"), {str(i) for i in range(6)}, "profile.rows")
     base = DEFAULTS | settings(profile.get("settings", {}), "profile.settings")
@@ -243,17 +256,18 @@ def assembly_preview(params, parts):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=ROOT / "configs/calibration.json")
+    parser.add_argument("--profile", help="Override profile with a built-in name or JSON path relative to the current directory")
     parser.add_argument("--output", type=Path, help="Default: project/output/<config stem>")
     parser.add_argument("--keys", nargs="+", help="Export only these key IDs")
     parser.add_argument("--orientation", choices=("front", "upright"))
-    parser.add_argument("--legend-mode", choices=("blank", "recessed", "multicolor"), help="Override nonblank legends; multicolor uses at least 1.2 mm color / 2 mm roof")
+    parser.add_argument("--legend-mode", choices=("blank", "recessed", "raised", "multicolor"), help="Override nonblank legends; multicolor uses at least 1.2 mm color / 2 mm roof")
     parser.add_argument("--openscad", help="OpenSCAD executable; prefer openscad.com on Windows")
     parser.add_argument("--dry-run", action="store_true", help="Validate and list keys without OpenSCAD")
     parser.add_argument("--force", action="store_true", help="Replace matching exports after all renders succeed")
     args = parser.parse_args(argv)
     try:
         config = args.config.resolve()
-        keys, profile = load_keys(config)
+        keys, profile = load_keys(config, resolve_profile(args.profile) if args.profile else None)
         if args.keys:
             missing = set(args.keys) - keys.keys()
             if missing:

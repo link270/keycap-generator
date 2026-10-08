@@ -1,4 +1,4 @@
-// Phase 4: provisional Cherry-like rows and ANSI sizes. Dimensions in mm.
+// Parametric profiles, ANSI sizes, and single/split construction. Dimensions in mm.
 // +X right, +Y rear, +Z up; skirt bottom Z=0. See docs/calibration.md.
 width_u = 1;
 depth_u = 1;
@@ -11,9 +11,11 @@ top_depth = 14.4;
 height = 9.4;
 top_tilt = 5;
 corner_radius = 0.8;
+corner_shape = "round"; // [round,chamfered]
 wall = 1.2;
 roof = 1.6;
-dish_depth = 0.7;
+dish_depth = 0.7; // 0 produces a flat top for either dish shape.
+dish_shape = "cylindrical"; // [cylindrical,spherical]
 stem_diameter = 6.2;
 stem_bottom = 0; // Flush mount and skirt; compare front-down and upright without a floating mount.
 socket_span = 4.1;
@@ -30,12 +32,13 @@ glue_gap = 0.1; // Axial gap below roof; perimeter stops set the seated height.
 carrier_thickness = 1.0;
 bridge_width = 0; // 0 disables stencil grid; used only for insert/window modes.
 bridge_pitch = 2.4;
-legend_mode = "recessed"; // [blank,recessed,multicolor,insert,window]
+legend_mode = "recessed"; // [blank,recessed,raised,multicolor,insert,window]
 legend = "A";
 legend_font = "Liberation Sans:style=Bold";
 legend_size = 5;
 legend_width = 0; // 0 uses font size; positive values fit text into width x size.
 legend_depth = 0.6;
+legend_height = 0.6; // Raised relief measured along upright Z.
 legend_x = 0;
 legend_y = 0;
 orientation = "front"; // [front,upright]
@@ -59,7 +62,7 @@ split_legend = legend_mode == "insert" || legend_mode == "window";
 rim_front_height = height - tan(top_tilt)*td/2;
 front_slope = (bd-td)/2/rim_front_height;
 front_angle = 90 + atan(front_slope);
-dish_radius = dish_depth == 0 ? 1 : (tw*tw)/(8*dish_depth) + dish_depth/2;
+dish_radius = dish_depth == 0 ? 1 : (tw*tw+(dish_shape == "spherical" ? td*td : 0))/(8*dish_depth) + dish_depth/2;
 cross_span = socket_span + socket_fit;
 cross_arm = socket_arm + socket_fit;
 
@@ -69,7 +72,7 @@ assert(stabilizer_spacing >= 0 && (stabilizer_axis == "x" || stabilizer_axis == 
 assert(stabilizer_spacing == 0 || (stabilizer_spacing > 2*stem_diameter && stabilizer_spacing/2+stem_diameter/2+wall < (stabilizer_axis == "x" ? tw : td)/2), "Stabilizers intersect mounts or walls.");
 assert(orientation == "front" || orientation == "upright", "Unsupported orientation.");
 assert(construction == "single" || construction == "split", "Unsupported construction.");
-assert(legend_mode == "blank" || legend_mode == "recessed" || legend_mode == "multicolor" || split_legend, "Unsupported legend mode.");
+assert(legend_mode == "blank" || legend_mode == "recessed" || legend_mode == "multicolor" || legend_mode == "raised" || split_legend, "Unsupported legend mode.");
 assert(!split_legend || construction == "split", "Insert/window require split construction.");
 assert(construction != "split" || legend_mode != "multicolor", "Use insert for separately printed colors.");
 assert(part == "assembled" || (construction == "split" ? (part == "shell" || part == "carrier") : (part == "body" || part == "legend")), "Unsupported part for construction.");
@@ -84,6 +87,11 @@ assert(!split_legend || legend_x+(legend_width > 0 ? legend_width/2 : legend_siz
 assert(part != "legend" || legend_mode == "multicolor", "Legend part requires multicolor mode.");
 assert(base_width < key_pitch && base_depth < key_pitch, "Cap must fit the key pitch.");
 assert(top_width < base_width && top_depth < base_depth, "Shell must taper inward.");
+assert(corner_shape == "round" || corner_shape == "chamfered", "Unsupported corner shape.");
+assert(dish_shape == "cylindrical" || dish_shape == "spherical", "Unsupported dish shape.");
+assert(dish_shape != "spherical" || dish_depth <= min(top_width,top_depth)/4, "Spherical dish is too deep.");
+assert(legend_height >= .2 && legend_height <= 1.2, "Raised legend height must be 0.2 to 1.2 mm.");
+assert(construction != "split" || corner_radius <= wall, "Split keyed pocket requires corner_radius <= wall.");
 assert(corner_radius > 0 && corner_radius < min(top_width,top_depth)/2, "Invalid corner radius.");
 assert(wall >= 0.8 && roof >= 0.8 && wall < min(top_width,top_depth)/4, "Invalid shell thickness.");
 assert(dish_depth >= 0 && dish_depth < top_width/2 && abs(top_tilt) <= 12, "Invalid dish/tilt.");
@@ -96,17 +104,17 @@ assert(stem_diameter/2 - sqrt(pow(cross_span/2+entry_chamfer,2)+pow(cross_arm/2+
 assert(stabilizer_spacing == 0 || (socket_arm+stabilizer_fit > 0 &&
        stem_diameter/2-sqrt(pow((socket_span+stabilizer_fit)/2+entry_chamfer,2)+pow((socket_arm+stabilizer_fit)/2+entry_chamfer,2)) >= .6), "Invalid stabilizer fit/wall.");
 assert(stem_diameter+2*wall < min(top_width,top_depth), "Mount intersects cavity walls.");
-assert(stem_bottom+socket_depth+0.8 < height-dish_depth-abs(tan(top_tilt))*(stem_diameter/2+(stabilizer_axis == "y" ? stabilizer_spacing/2 : 0))-(legend_mode != "blank" ? legend_depth : 0),
+assert(stem_bottom+socket_depth+0.8 < height-dish_depth-abs(tan(top_tilt))*(stem_diameter/2+(stabilizer_axis == "y" ? stabilizer_spacing/2 : 0))-((legend_mode == "recessed" || legend_mode == "multicolor") ? legend_depth : 0),
        "Socket approaches the typing surface.");
 assert(stem_bottom < height-dish_depth-roof-abs(tan(top_tilt))*(stem_diameter/2+(stabilizer_axis == "y" ? stabilizer_spacing/2 : 0)), "Mount cannot meet roof.");
-assert(legend_mode == "blank" || (len(legend) >= 1 && len(legend) <= 12 && legend_size > 0 && (split_legend || (legend_depth > 0 && roof-legend_depth >= 0.8))),
+assert(legend_mode == "blank" || (len(legend) >= 1 && len(legend) <= 12 && legend_size > 0 && (split_legend || legend_mode == "raised" || (legend_depth > 0 && roof-legend_depth >= 0.8))),
        "Use a short legend and retain at least 0.8 mm of roof below it.");
 assert(legend_width >= 0 && (legend_mode == "blank" || len(legend) == 1 || legend_width > 0), "Text legends require legend_width.");
 assert(abs(legend_x)+(legend_width > 0 ? legend_width/2 : legend_size) < tw/2-corner_radius-.5 &&
        abs(legend_y)+(legend_width > 0 ? legend_size/2 : legend_size) < td/2-corner_radius-.5, "Legend position/size is outside the safe area.");
 
-function outline(w,d,r) = [for (q=[0:3], j=[0:8])
-    let(a=90*q+90*j/8, cx=(q==0 || q==3 ? 1 : -1)*(w/2-r),
+function outline(w,d,r) = [for (q=[0:3], j=[0:(corner_shape == "chamfered" ? 1 : 8)])
+    let(a=90*q+90*j/(corner_shape == "chamfered" ? 1 : 8), cx=(q==0 || q==3 ? 1 : -1)*(w/2-r),
         cy=(q<2 ? 1 : -1)*(d/2-r)) [cx+r*cos(a),cy+r*sin(a)]];
 
 // Matching contours make an exact planar front face, without a sacrificial raft.
@@ -124,7 +132,28 @@ module tapered_solid(bw,bd,tw,td,zbottom,ztop,r) {
 module dish_cutter(zshift=0) {
     if(dish_depth > 0) multmatrix([[1,0,0,0],[0,1,0,0],[0,tan(top_tilt),1,0],[0,0,0,1]])
         translate([0,0,height+zshift+dish_radius-dish_depth])
-            rotate([90,0,0]) cylinder(r=dish_radius,h=bd*3,center=true,$fn=max(256,ceil(360/(2*acos(1-0.01/dish_radius)))));
+            if(dish_shape == "cylindrical")
+                rotate([90,0,0]) cylinder(r=dish_radius,h=bd*3,center=true,$fn=max(256,ceil(360/(2*acos(1-0.01/dish_radius)))));
+            else {
+                // A height-field cutter avoids the many invisible faces of a full sphere.
+                // Use the expanded top diagonal as the virtual rim, and cover the skirt.
+                steps = 2*ceil(max(12,sqrt(2*dish_depth/.01))/2);
+                points = [for(j=[0:steps], i=[0:steps])
+                    let(x=bw*(i/steps-.5), y=bd*(j/steps-.5))
+                    [x,y,-sqrt(max(0,dish_radius*dish_radius-x*x-y*y))]];
+                edge = concat([for(i=[0:steps-1]) i],
+                    [for(j=[0:steps-1]) j*(steps+1)+steps],
+                    [for(i=[steps:-1:1]) steps*(steps+1)+i],
+                    [for(j=[steps:-1:1]) j*(steps+1)]);
+                n = len(points);
+                polyhedron(points=concat(points,
+                    [for(k=edge) [points[k][0],points[k][1],height*3]], [[0,0,height*3]]),
+                    faces=concat(
+                        [for(j=[0:steps-1],i=[0:steps-1]) let(k=j*(steps+1)+i)
+                            each [[k,k+steps+2,k+1],[k,k+steps+1,k+steps+2]]],
+                        [for(k=[0:len(edge)-1]) let(next=(k+1)%len(edge))
+                            each [[edge[k],edge[next],n+next,n+k], [n+k,n+next,n+len(edge)]]]),convexity=10);
+            }
 }
 
 module outside() {
@@ -199,10 +228,25 @@ module legend_volume() {
     intersection() { blank_keycap(); legend_cut(); }
 }
 
+module raised_legend() {
+    intersection() {
+        translate([legend_x,legend_y,0]) linear_extrude(height=height*3) legend_text();
+        translate([0,0,height]) cube([tw-2*corner_radius-1,td-2*corner_radius-1,height*3],center=true);
+        difference() {
+            translate([0,0,legend_height]) outside();
+            // Tiny overlap avoids coplanar-only attachment to the cap.
+            translate([0,0,-eps]) outside();
+        }
+    }
+}
+
 module keycap_body() {
-    difference() {
-        blank_keycap();
-        if(legend_mode != "blank") legend_volume();
+    union() {
+        difference() {
+            blank_keycap();
+            if(legend_mode == "recessed" || legend_mode == "multicolor") legend_volume();
+        }
+        if(legend_mode == "raised") raised_legend();
     }
 }
 
@@ -248,6 +292,7 @@ module stencil_outline() {
 }
 
 module split_shell() {
+    if(legend_mode == "raised") raised_legend();
     difference() {
         outside();
         split_cavity();

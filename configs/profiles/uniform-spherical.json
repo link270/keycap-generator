@@ -1,0 +1,20 @@
+{
+  "name": "uniform-spherical",
+  "description": "Project-designed uniform spherical profile, not a measured commercial profile.",
+  "settings": {
+    "top_width": 14.4,
+    "top_depth": 14.4,
+    "height": 9.8,
+    "top_tilt": 0,
+    "dish_shape": "spherical",
+    "dish_depth": 0.8
+  },
+  "rows": {
+    "0": {},
+    "1": {},
+    "2": {},
+    "3": {},
+    "4": {},
+    "5": {}
+  }
+}

@@ -155,3 +155,34 @@ The blank/recessed/window pairs and split Enter pair are warning-free in this ge
 Pending physical work: start with the original switch-fit samples, then dry-fit split-blank/window-i and compare the three O assembly clearances. Measure seating, seam width, flushness, full switch travel, glue strength, and stencil/post durability. The flat carrier plate occupies more of the cavity than the original dished underside and needs a fresh housing-clearance test. Test a contrasting carrier for two-tone appearance and a translucent carrier for illumination; the central stem, infill, material, and adhesive may block/attenuate light. Check stabilized Enter/space separately before a full layout. Phase 4 optical behavior, physical fit, and 0.15/0.30 mm print performance have not been validated.
 
 Exports and manifests: `output/split/`. Generic slicer reports/logs/G-code and previews: `work/phase4-validation/`; first orientation trial: `work/phase4-first/`. These files are ignored, and the generic G-code must not be used as printer-ready instructions. Phase 4 is committed with this evidence at the user's request; physical phase-completion gates remain open.
+
+## Phase 5 presets and customization evidence (2026-10-08)
+
+Phase 4 was committed as `483a38b` before this work. Phase 5 adds OSA-inspired and uniform spherical presets, an editable custom profile, CLI profile selection, cylindrical/spherical/flat surfaces, round/chamfered corners, and raised legends. All preset dimensions are project design values, not measurements of commercial keycaps. See [profile guide](profiles.md) for sources, exact parameter semantics, precedence, and usage.
+
+All **44 tests passed in one full regression run**: 26 unit/export tests, 17 rendered-geometry tests, and one existing multicolor slicer integration test. New geometry checks measure spherical curvature on both axes, center depression, vertical roof thickness, raised relief without removed backing, actual chamfered corners, complementary spherical multicolor volumes, grounded split raised shells, and surviving spherical insert posts. Existing MX socket, stabilizer, multicolor, split insertion/clearance, failure-atomic export, and mesh-validation tests still pass. Settings checks cover every preset against all 104 layout keys, custom file paths, row availability, override precedence, and invalid combinations.
+
+Both new presets were exported through the actual helper in four isolated 26-key batches per preset, then consolidated into `output/ansi104-osa/` and `output/ansi104-uniform/`. **All 208 STLs** passed closed edges, winding, positive volume, single-body connectedness, bed placement, and actual width checks; configuration/profile/SCAD source hashes were verified. Batch/per-key overrides remain active: spacebar stays flat and vertical numpad keys retain their explicit height and tilt. These exports establish digital compatibility, not physical row feel, commercial profile accuracy, or switch clearance.
+
+`configs/customization.json` exported 11 keys as 13 STLs (nine individual caps, one aligned multicolor pair, one separate window pair). `configs/profiles/custom-example.json` also exported a blank through the same helper. All 14 sample STLs passed mesh checks with no OpenSCAD warnings. The sample batch's actual assembled geometry was visually inspected in a rendered reference image.
+
+Generic slicing used PrusaSlicer 2.9.3, 0.4 mm nozzle, 0.2 mm layers, three perimeters, 20% infill, supports off, and a 3 mm outer brim. All 12 customization slicing jobs succeeded. `row-3`, `row-5`, `raised`, and `flat` report **collapsing overhang** warnings. The other eight jobs, including the combined multicolor object and both separate window parts, are warning-free. The multicolor O has extrusion for both materials; calculated legend deposition exceeds half of its mesh volume. The separate custom-profile blank also slices without warnings. None of this establishes actual print quality.
+
+Ten additional representative layout samples sliced successfully:
+
+| Preset | Key | Stability warning |
+| --- | --- | --- |
+| osa-like | escape | None |
+| osa-like | a | Collapsing overhang |
+| osa-like | enter, space | Collapsing overhang and loose extrusions |
+| osa-like | num-enter | Low bed adhesion |
+| uniform-spherical | escape, a | None |
+| uniform-spherical | enter | Loose extrusions |
+| uniform-spherical | space | Collapsing overhang and loose extrusions |
+| uniform-spherical | num-enter | Low bed adhesion |
+
+Only these ten layout samples were sliced for Phase 5; do not treat the complete 208-key exports as fully slicer-validated sets. The new presets were not checked at 0.15/0.30 mm layers. Resolve warnings with the actual machine/material profile and inspect supports and fragile paths before printing. Raised legends may affect finger feel; new profiles also need neighboring-key clearance, full travel, stabilizer, and light-transmission checks as applicable.
+
+Development note: a dense radial spherical cutter was slow and produced a degenerate triangle in an initial row trial. It was replaced with a compact, even-grid spherical height-field cutter. All final samples, full-layout exports, and the regression run above use that final cutter. Early interrupted exports are not validation evidence. The inner and outer cutter surfaces remain identical apart from the vertical roof offset.
+
+Final sample exports: `output/customization/` and `output/custom-example/`. Full-layout validation batches: `work/phase5-full-final/`. Generic slicing reports/logs/G-code: `work/phase5-slicer/` and `work/phase5-layout-slicer/`; full regression log: `work/phase5-regression.log`. Generated files remain ignored. Physical calibration and exact preset fidelity remain pending; Phase 6 UI work is the next software phase. No printer-ready G-code is packaged.
