@@ -1,0 +1,16 @@
+{
+  "name": "cherry-like",
+  "description": "Provisional sculpted 1u home row; not an exact commercial Cherry profile.",
+  "settings": {
+    "key_pitch": 19.05,
+    "base_width": 18.2,
+    "base_depth": 18.2,
+    "top_width": 13.8,
+    "top_depth": 14.4,
+    "height": 9.4,
+    "top_tilt": 5,
+    "corner_radius": 0.8,
+    "dish_depth": 0.7
+  },
+  "rows": {"3": {}}
+}

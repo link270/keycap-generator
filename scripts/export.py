@@ -1,0 +1,220 @@
+"""Export the Phase 1 calibration keys. Python 3.10+, standard library only."""
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+
+from mesh import inspect_stl
+
+ROOT = Path(__file__).resolve().parents[1]
+MODEL = ROOT / "scad" / "keycap.scad"
+DEFAULTS = {
+    "width_u": 1, "row": 3, "key_pitch": 19.05,
+    "base_width": 18.2, "base_depth": 18.2, "top_width": 13.8, "top_depth": 14.4,
+    "height": 9.4, "top_tilt": 5, "corner_radius": 0.8, "wall": 1.2, "roof": 1.6,
+    "dish_depth": 0.7, "stem_diameter": 6.2, "stem_bottom": 0,
+    "socket_span": 4.1, "socket_arm": 1.17, "socket_depth": 3.8, "socket_fit": 0.1,
+    "entry_chamfer": 0.15, "legend_mode": "recessed", "legend": "A",
+    "legend_font": "Liberation Sans:style=Bold", "legend_size": 5, "legend_depth": 0.6,
+    "legend_x": 0, "legend_y": 0, "orientation": "front",
+}
+RESERVED = {"con", "prn", "aux", "nul", *(f"{p}{i}" for p in ("com", "lpt") for i in range(1, 10))}
+
+
+def read_json(path):
+    def reject_constant(value):
+        raise ValueError(f"Nonfinite JSON value: {value}")
+    return json.loads(path.read_text(encoding="utf-8-sig"), parse_constant=reject_constant)
+
+
+def fields(value, allowed, label):
+    if not isinstance(value, dict):
+        raise ValueError(f"{label} must be an object")
+    unknown = value.keys() - allowed
+    if unknown:
+        raise ValueError(f"{label}: unknown fields {', '.join(sorted(unknown))}")
+    return value
+
+
+def settings(value, label):
+    return fields(value, DEFAULTS.keys(), label)
+
+
+def validate(p):
+    for name, default in DEFAULTS.items():
+        value = p[name]
+        if isinstance(default, str):
+            if not isinstance(value, str) or any(ord(c) < 32 for c in value):
+                raise ValueError(f"{name} must be text without control characters")
+        elif isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise ValueError(f"{name} must be a finite number")
+    def require(condition, message):
+        if not condition:
+            raise ValueError(message)
+    require(p["row"] == 3 and p["width_u"] == 1, "Phase 1 supports only row 3, width_u 1")
+    require(p["orientation"] in ("front", "upright"), "Unsupported orientation")
+    require(p["legend_mode"] in ("blank", "recessed"), "Phase 1 supports blank/recessed legends only")
+    require(15 <= p["key_pitch"] <= 25, "key_pitch must be between 15 and 25 mm")
+    for axis in ("width", "depth"):
+        require(8 <= p[f"top_{axis}"] < p[f"base_{axis}"] < p["key_pitch"], f"Invalid tapered {axis}")
+    require(6 <= p["height"] <= 15 and abs(p["top_tilt"]) <= 12, "Invalid height or tilt")
+    top_min = min(p["top_width"], p["top_depth"])
+    require(0 < p["corner_radius"] < top_min / 2, "Invalid corner radius")
+    require(0.8 <= p["wall"] < top_min / 4 and p["roof"] >= 0.8, "Invalid wall/roof thickness")
+    require(0 < p["dish_depth"] < p["top_width"] / 2, "Invalid dish depth")
+    slope = math.tan(math.radians(p["top_tilt"]))
+    require(p["height"] - abs(slope)*p["top_depth"]/2 > p["roof"]+p["dish_depth"]+1,
+            "Insufficient rim height for the requested roof/dish")
+    span, arm = p["socket_span"] + p["socket_fit"], p["socket_arm"] + p["socket_fit"]
+    require(p["socket_span"] > 0 and p["socket_arm"] > 0 and span > arm > 0, "Invalid socket cross")
+    require(p["stem_bottom"] >= 0 and p["socket_depth"] > 0, "Invalid mount depth")
+    require(0 <= p["entry_chamfer"] <= 0.3, "entry_chamfer must be between 0 and 0.3 mm")
+    require(p["socket_depth"] > p["entry_chamfer"]+.01, "Socket must be deeper than the entry chamfer")
+    require(p["stem_diameter"]/2-math.hypot(span/2+p["entry_chamfer"], arm/2+p["entry_chamfer"]) >= 0.6,
+            "Socket leaves less than 0.6 mm of mount wall")
+    require(p["stem_diameter"]+2*p["wall"] < top_min, "Mount intersects cavity walls")
+    top_minimum = p["height"]-p["dish_depth"]-abs(slope)*p["stem_diameter"]/2
+    require(p["stem_bottom"]+p["socket_depth"]+0.8 < top_minimum-(p["legend_depth"] if p["legend_mode"] == "recessed" else 0),
+            "Socket is too deep to retain a closed top below the legend")
+    require(p["stem_bottom"] < top_minimum-p["roof"], "Mount cannot connect to roof")
+    require(0 < p["legend_size"] <= 6 and len(p["legend_font"]) in range(1, 161), "Invalid legend size/font")
+    require(abs(p["legend_x"])+p["legend_size"] < p["top_width"]/2-p["corner_radius"] and
+            abs(p["legend_y"])+p["legend_size"] < p["top_depth"]/2-p["corner_radius"], "Legend outside safe area")
+    if p["legend_mode"] == "recessed":
+        require(len(p["legend"]) == 1 and 33 <= ord(p["legend"]) <= 126, "Phase 1 legends must be one printable ASCII glyph")
+        require(p["legend_depth"] > 0 and p["roof"]-p["legend_depth"] >= 0.8,
+                "Recess must leave at least 0.8 mm of roof backing")
+    return p
+
+
+def load_keys(path):
+    config = fields(read_json(path), {"schema_version", "profile", "settings", "keys"}, "config")
+    if type(config.get("schema_version")) is not int or config["schema_version"] != 1:
+        raise ValueError("schema_version must be 1")
+    if not isinstance(config.get("profile"), str) or not config["profile"]:
+        raise ValueError("profile must name a JSON file relative to the config")
+    profile_path = (path.parent / config["profile"]).resolve()
+    profile = fields(read_json(profile_path), {"name", "description", "settings", "rows"}, "profile")
+    rows = fields(profile.get("rows"), {"3"}, "profile.rows")
+    if "3" not in rows:
+        raise ValueError("Profile must define row 3")
+    base = DEFAULTS | settings(profile.get("settings", {}), "profile.settings")
+    base |= settings(rows["3"], "profile.rows.3")
+    base |= settings(config.get("settings", {}), "config.settings")
+    entries = config.get("keys")
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("keys must be a nonempty list")
+    result = {}
+    for entry in entries:
+        fields(entry, {"id", "settings"}, "key")
+        key = entry.get("id")
+        if not isinstance(key, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", key) or key in RESERVED:
+            raise ValueError(f"Invalid key id: {key!r}; use safe lowercase filenames")
+        if key in result:
+            raise ValueError(f"Duplicate key id: {key}")
+        try:
+            result[key] = validate(base | settings(entry.get("settings", {}), f"{key}.settings"))
+        except ValueError as exc:
+            raise ValueError(f"{key}: {exc}") from exc
+    return result, profile_path
+
+
+def find_openscad(explicit=None):
+    if explicit:
+        candidate = shutil.which(explicit) or (str(Path(explicit).resolve()) if Path(explicit).is_file() else None)
+        if candidate:
+            return candidate
+        raise ValueError(f"OpenSCAD executable not found: {explicit}")
+    for name in ("openscad.com", "openscad"):
+        candidate = shutil.which(name)
+        if candidate:
+            return candidate
+    if os.name == "nt":
+        candidate = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "OpenSCAD/openscad.com"
+        if candidate.is_file():
+            return str(candidate)
+    raise ValueError("OpenSCAD not found; supply --openscad PATH")
+
+
+def render(executable, params, destination, timeout=180):
+    command = [executable, "--hardwarnings", "--export-format", "binstl", "-o", str(destination)]
+    for name, value in params.items():
+        command += ["-D", f"{name}={json.dumps(value, ensure_ascii=True, allow_nan=False)}"]
+    command.append(str(MODEL))
+    result = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=timeout)
+    log = result.stdout + result.stderr
+    # OpenSCAD 2021 can return success after an assertion error; inspect diagnostics too.
+    if result.returncode or re.search(r"\b(?:ERROR|WARNING):", log):
+        raise ValueError(f"OpenSCAD failed for {destination.name}:\n{log.strip()}")
+    if not destination.is_file():
+        raise ValueError(f"OpenSCAD produced no STL for {destination.name}:\n{log.strip()}")
+    return inspect_stl(destination), log
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, default=ROOT / "configs/calibration.json")
+    parser.add_argument("--output", type=Path, help="Default: project/output/<config stem>")
+    parser.add_argument("--keys", nargs="+", help="Export only these key IDs")
+    parser.add_argument("--orientation", choices=("front", "upright"))
+    parser.add_argument("--openscad", help="OpenSCAD executable; prefer openscad.com on Windows")
+    parser.add_argument("--dry-run", action="store_true", help="Validate and list keys without OpenSCAD")
+    parser.add_argument("--force", action="store_true", help="Replace matching exports after all renders succeed")
+    args = parser.parse_args(argv)
+    try:
+        config = args.config.resolve()
+        keys, profile = load_keys(config)
+        if args.keys:
+            missing = set(args.keys) - keys.keys()
+            if missing:
+                raise ValueError(f"Unknown key IDs: {', '.join(sorted(missing))}")
+            keys = {key: keys[key] for key in dict.fromkeys(args.keys)}
+        if args.orientation:
+            for p in keys.values():
+                p["orientation"] = args.orientation
+        if args.dry_run:
+            for key, p in keys.items():
+                print(f"{key}: {p['legend_mode']}, fit +{p['socket_fit']:g} mm, {p['orientation']}")
+            return 0
+        executable = find_openscad(args.openscad)
+        version_result = subprocess.run([executable, "--version"], capture_output=True, text=True, timeout=15)
+        if version_result.returncode:
+            raise ValueError("OpenSCAD --version failed")
+        version = (version_result.stdout + version_result.stderr).strip()
+        output = (args.output or ROOT / "output" / config.stem).resolve()
+        names = [f"{key}.stl" for key in keys] + [f"{key}.log" for key in keys] + ["manifest.json"]
+        conflicts = [name for name in names if (output / name).exists()]
+        if conflicts and not args.force:
+            raise ValueError(f"Output exists ({', '.join(conflicts)}); choose another folder or --force")
+        output.mkdir(parents=True, exist_ok=True)
+        manifest = {"generated_utc": datetime.now(timezone.utc).isoformat(), "openscad": version,
+                    "physical_validation": "pending", "slicer_validation": "not performed by exporter",
+                    "sources": {str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p):
+                                hashlib.sha256(p.read_bytes()).hexdigest() for p in (config, profile, MODEL)}, "keys": {}}
+        with tempfile.TemporaryDirectory(prefix=".export-", dir=output) as staging:
+            stage = Path(staging)
+            for key, p in keys.items():
+                print(f"Rendering {key}...", flush=True)
+                mesh, log = render(executable, p, stage / f"{key}.stl")
+                (stage / f"{key}.log").write_text(log, encoding="utf-8")
+                manifest["keys"][key] = {"file": f"{key}.stl", "settings": p, "mesh": mesh}
+            (stage / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+            for name in names:
+                (stage / name).replace(output / name)
+        print(f"Exported {len(keys)} keys to {output}\nMesh checks passed; physical fit and support-free printing remain unverified.")
+        return 0
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "profile": "profiles/cherry-like.json",
+  "settings": {"orientation": "front"},
+  "keys": [
+    {"id": "blank", "settings": {"legend_mode": "blank"}},
+    {"id": "fit-000", "settings": {"legend": "0", "socket_fit": 0.0}},
+    {"id": "fit-010", "settings": {"legend": "1", "socket_fit": 0.1}},
+    {"id": "fit-020", "settings": {"legend": "2", "socket_fit": 0.2}},
+    {"id": "legend-a", "settings": {"legend": "A"}},
+    {"id": "legend-b", "settings": {"legend": "B"}},
+    {"id": "legend-o", "settings": {"legend": "O"}},
+    {"id": "legend-8", "settings": {"legend": "8"}},
+    {"id": "legend-fine", "settings": {"legend": "!", "legend_size": 3.5}}
+  ]
+}
