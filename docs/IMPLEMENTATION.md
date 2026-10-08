@@ -14,9 +14,10 @@ Build a configurable OpenSCAD generator that produces printable keycaps, startin
 - [x] Implement Phase 3 rows, text, and provisional ANSI 104; export and slice the full set.
 - [x] Implement Phase 4 separate shells/carriers, flush inserts, and backed stencil windows; export and slice 12 pairs.
 - [x] Implement Phase 5 presets, custom profile selection, spherical/chamfered geometry, and raised legends.
+- [x] Implement Phase 6 Tkinter editing, configuration persistence, OpenSCAD previews, and background exports.
 - [ ] Physically print and validate switch fit, travel, and print quality.
 
-As of 2026-10-08, Phases 1-5 software are implemented. Phase 5 adds approximate OSA-inspired and uniform spherical presets, an editable custom profile, CLI profile selection, spherical dishes, chamfered corners, and raised legends. All 44 regression tests pass. Physical validation remains pending for every phase; software checks do not close physical completion gates. Phase 6 and the UI are not implemented. Phase 4 is committed locally as `483a38b`; Phase 5 is committed with this documentation at the user's request. No push has been requested.
+As of 2026-10-08, all six software phases are implemented. Phase 6 adds a small Tkinter interface using the existing JSON resolver, OpenSCAD geometry, and CLI exporter. All 55 tests pass, including actual Tk preview/export jobs and the existing geometry/slicer regressions. Physical validation remains pending for every phase; software checks do not close physical completion gates. Phase 5 is committed locally as `fd0dc93`; Phase 6 is committed with this documentation at the user's request. No push has been requested.
 
 ## Decisions to preserve
 
@@ -28,7 +29,7 @@ As of 2026-10-08, Phases 1-5 software are implemented. Phase 5 adds approximate 
 - User-selected provisional layout: conventional ANSI 104, 6.25u spacebar, seven 1.25u bottom modifiers, and Cherry-style cross stabilizers. Nominal spacings are documented in docs/ansi104.md; actual hardware dimensions and fit still need confirmation before printing the full set.
 - Standard recessed legends and flush multicolor legends should not require visible stencil bridges. Retain sufficient backing beneath recesses and support letter islands through the cap/carrier where needed.
 - Prefer translucent inserts or backing for shine-through. Keep open cutouts optional, with bridges where necessary; do not default to fully open holes.
-- Keep the OpenSCAD geometry usable without the future UI. Use a small Python export helper and one consistent configuration format for both batch and later UI use.
+- Keep the OpenSCAD geometry usable without the UI. Use a small Python export helper and one consistent configuration format for both batch and later UI use.
 
 ## Minimal implementation structure
 
@@ -37,6 +38,7 @@ Create these files only as their phase needs them:
 - `scad/keycap.scad`: the public parameter entry point and part selection. Split shell, mount, and legend helpers only when that improves clarity.
 - `configs/`: JSON definitions for calibration batches, profile presets, and eventually keyboard layouts. Use millimeters for geometry and key units for layout widths, with an explicit conversion.
 - `scripts/export.py`: validate configuration, resolve settings, invoke OpenSCAD, and export selected keys/parts into `output/`.
+- `scripts/ui.py` and `scripts/ui_model.py`: Tkinter editor plus transactional document/job helpers; reuse the exporter and geometry.
 - `docs/calibration.md`: print settings, configuration identifiers, measured fit, failures, photos when useful, and resulting decisions.
 
 Resolve settings in one order: defaults, profile/row, batch or layout, then per-key overrides. A key definition should identify its key, row, width, legend, legend mode, and mount settings. Add split assembly and insert options when implemented. Reject unsupported settings instead of silently substituting a different mode.
@@ -101,11 +103,12 @@ Completion: presets and custom settings share the same generation path; invalid 
 
 ## Phase 6  Small Python interface
 
-- [ ] Build a minimal UI for selecting keys, profiles, legends, material modes, and calibrated fit settings.
-- [ ] Reuse the existing JSON configuration and exporter. Start with OpenSCAD-generated previews instead of building a second geometry engine.
-- [ ] Support saving/loading settings, progress, actionable render errors, and export destination selection.
+- [x] Build a Tkinter UI for selecting/duplicating/removing keys, presets/custom profiles, legends, material modes, shape, and calibrated fit values. All supported parameters have controls; mixed selections apply only changed fields.
+- [x] Reuse the JSON resolver and existing CLI exporter. Generate PNG previews through the actual OpenSCAD model, with assembled/individual-part and upright/print-orientation views.
+- [x] Support atomic configuration Save as, loading, relative profile references, unsaved-change protection, background progress/logs, actionable render errors, and export destination/replacement controls.
+- [x] Verify document transactions and persistence, actual Tk interactions, real preview/export jobs, protected-output failure recovery, and separate multicolor/split integration cases. Run all 55 regressions successfully.
 
-Completion: common configuration and export tasks work without hand-editing files. Choose the UI toolkit when this phase begins.
+Completion: common configuration and export tasks work without hand-editing JSON. Launch `python scripts/ui.py`; see [UI guide](ui.md). Python 3.13.5 / Tk 8.6.15 and OpenSCAD 2021.01 were exercised on Windows. Other desktop environments remain untested. The initial UI has no cancellation; it keeps editing disabled and waits for active jobs before closing. Physical print validation remains outstanding.
 
 ## Validation and handoff practice
 
@@ -117,11 +120,12 @@ At the end of a work session, update completed checkboxes, decisions that change
 
 ## Handoff notes
 
-- Current phase: Phases 1-5 software complete; physical calibration pending. See docs/calibration.md for settings, trial history, and measured-result template.
+- Current phase: all six software phases complete; physical calibration pending. See docs/calibration.md for settings, trial history, and measured-result template.
 - Next action: slice and physically print blank plus fit-000/010/020 on the selected machine/material. Start with fit-020, compare fit and full travel, then print the recessed samples. Import a multicolor pair using docs/multicolor.md, inspect both filament paths, and print A plus the small exclamation mark. Recheck clearance with the thicker multicolor roof. Then test a stabilized modifier, spacebar, representative rows, and vertical numpad keys using docs/ansi104.md. Resolve overhang/adhesion warnings on the actual machine profile before a full print run; a 5 mm brim cleared the generic numpad Enter adhesion warning. For Phase 4 start with split-blank/window-i, then the three O assembly clearances; dry fit before gluing. Inspect insert carrier and spacebar warnings, then check flushness, full travel, joint strength, and light transmission. See docs/split.md. Record results before declaring any baseline calibrated.
 - Hardware targets: Prusa MK3S+ or Bambu Lab P1S, PLA or PETG, and standard MX-style cross switches. Exact machine/material profile and switch model remain to be recorded for each physical run. Other printers/materials can use the STL/configuration workflow with their own calibration.
-- Verification: all 44 tests pass (26 unit/export, 17 rendered geometry, one multicolor slicer integration). Phase 5's 11-key batch exports 13 STLs; its 12 slicer jobs complete, with collapsing-overhang warnings on row-3, row-5, raised, and flat. The custom-profile blank exports and slices without warnings. Full-layout preset evidence is recorded in docs/calibration.md. Earlier phases retain their documented warnings and physical gates.
-- Scope limits: all presets are approximate; rectangular ANSI sizes, a flat spacebar, and ASCII legends. No secondary shifted legends, tactile homing marks, Unicode icons, ISO Enter, alternate switch families, or UI. Split assemblies support blank/recessed/raised/insert/window modes; same-print multicolor remains separate. Multicolor parts share one print transform; never independently ground the legend. No production 3MF exporter yet. Direct SCAD use requires explicit height/tilt; Python resolves profile rows.
-- Phase 5 handoff: `--profile` accepts a preset name or cwd-relative JSON path. Config-relative profile paths still work. Batch/per-key overrides retain precedence, including the ANSI spacebar/vertical-numpad safeguards. Use `configs/customization.json` and `configs/profiles/custom-example.json`; see docs/profiles.md for the parameter reference. Keep spherical inside/outside cutters identical apart from the roof offset. The keyed split pocket requires corner_radius <= wall. Physical calibration remains the next validation action; Phase 6 is the next software phase.
+- Verification: all 55 tests pass: the previous 44 plus seven document/helper tests and four Tk interaction/integration tests. Real raised-key preview/export and multicolor/split helper integration checks passed. See docs/ui.md and docs/calibration.md. Phase 5's 11-key batch exports 13 STLs; its 12 slicer jobs complete, with collapsing-overhang warnings on row-3, row-5, raised, and flat. The custom-profile blank exports and slices without warnings. Full-layout preset evidence is recorded in docs/calibration.md. Earlier phases retain their documented warnings and physical gates.
+- Scope limits: all presets are approximate; rectangular ANSI sizes, a flat spacebar, and ASCII legends. No secondary shifted legends, tactile homing marks, Unicode icons, ISO Enter or alternate switch families. The UI has static OpenSCAD previews, no slicing/material assignment, and no job cancellation. Split assemblies support blank/recessed/raised/insert/window modes; same-print multicolor remains separate. Multicolor parts share one print transform; never independently ground the legend. No production 3MF exporter yet. Direct SCAD use requires explicit height/tilt; Python resolves profile rows.
+- Phase 5 handoff: `--profile` accepts a preset name or cwd-relative JSON path. Config-relative profile paths still work. Batch/per-key overrides retain precedence, including the ANSI spacebar/vertical-numpad safeguards. Use `configs/customization.json` and `configs/profiles/custom-example.json`; see docs/profiles.md for the parameter reference. Keep spherical inside/outside cutters identical apart from the roof offset. The keyed split pocket requires corner_radius <= wall. Physical calibration remains the next validation action; all planned software phases are now implemented.
+- Phase 6 handoff: launch scripts/ui.py (optionally --config configs/ansi104.json). UI edits create per-key overrides and preserve unedited fields. Save as writes the full configuration, rebasing its external profile reference; job snapshots copy both config/profile into ignored work/ui/<job-id>. Export uses the unchanged CLI rendering/mesh path. Keep Tk widget access on the main thread; queue worker messages. Preview images are illustrative, and actual filament assignment remains in the slicer. Export destination/executable/view/selection are session-only controls.
 - Needed before full-set printing: measure actual stabilizers, validate socket fit/full travel, and resolve recorded overhang/adhesion warnings. The user approved ANSI 104 as a provisional preset.
-- Repository: local main branch initialized; origin is https://github.com/link270/keycap-generator.git and private visibility was verified. Phase 1 baseline committed locally as `8a622df` at the user's request; Phase 2 committed as `dbadf7b`; Phase 3 committed as `fe9dfc8`; Phase 4 committed as `483a38b`; Phase 5 is committed with this update. No push requested; the remote remains empty.
+- Repository: local main branch initialized; origin is https://github.com/link270/keycap-generator.git and private visibility was verified. Phase 1 baseline committed locally as `8a622df` at the user's request; Phase 2 committed as `dbadf7b`; Phase 3 committed as `fe9dfc8`; Phase 4 committed as `483a38b`; Phase 5 committed as `fd0dc93`; Phase 6 is committed with this update. No push requested; the remote remains empty.

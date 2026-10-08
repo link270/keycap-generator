@@ -1,6 +1,10 @@
 # Keycap Generator
 
-An OpenSCAD keycap generator for FDM calibration with a 0.4 mm nozzle. Phases 1-5 implement a provisional Cherry-like ANSI 104 set, adjustable MX-style switch/stabilizer sockets, blank, recessed, or flush multicolor text legends, and separately printed shell/carrier assemblies with inserts or backed windows. Additional OSA-inspired and uniform spherical presets, custom profiles, chamfered corners, and raised legends share the same generator. All presets are approximate and uncalibrated.
+An OpenSCAD keycap generator for FDM calibration with a 0.4 mm nozzle. Phases 1-6 implement a provisional Cherry-like ANSI 104 set, adjustable MX-style switch/stabilizer sockets, blank, recessed, or flush multicolor text legends, and separately printed shell/carrier assemblies with inserts or backed windows. Additional OSA-inspired and uniform spherical presets, custom profiles, chamfered corners, and raised legends share the same generator. All presets are approximate and uncalibrated.
+
+## Desktop interface
+
+Run `python scripts/ui.py` from the project folder to select keys/profiles, edit legends and fit settings, save configurations, preview with OpenSCAD, and export selected keys. Use `python scripts/ui.py --config configs/ansi104.json` to start with the full layout. Python's Tkinter toolkit is required; no third-party Python packages are needed. See the [UI guide](docs/ui.md) for workflows and limitations.
 
 ## Run it
 
@@ -86,6 +90,9 @@ python -m unittest discover -s tests -v
 # Also render test models and inspect their actual geometry.
 $env:KEYCAP_RENDER_TESTS = '1'
 python -m unittest discover -s tests -v
+
+# Also exercise the desktop editor and preview/export jobs.
+$env:KEYCAP_UI_TESTS = '1'
 
 # Also check multipart import and toolpaths in PrusaSlicer.
 $env:KEYCAP_SLICER_TESTS = '1'

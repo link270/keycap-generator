@@ -145,7 +145,17 @@ def load_keys(path, profile_override=None):
     if not isinstance(config.get("profile"), str) or not config["profile"]:
         raise ValueError("profile must name a JSON file relative to the config")
     profile_path = Path(profile_override).resolve() if profile_override is not None else (path.parent / config["profile"]).resolve()
-    profile = fields(read_json(profile_path), {"name", "description", "settings", "rows"}, "profile")
+    return resolve_keys(config, read_json(profile_path)), profile_path
+
+
+def resolve_keys(config, profile):
+    """Resolve an in-memory configuration using the same validation as CLI exports."""
+    config = fields(config, {"schema_version", "profile", "settings", "keys", "expected_count"}, "config")
+    if type(config.get("schema_version")) is not int or config["schema_version"] != 1:
+        raise ValueError("schema_version must be 1")
+    if not isinstance(config.get("profile"), str) or not config["profile"]:
+        raise ValueError("profile must name a JSON file relative to the config")
+    profile = fields(profile, {"name", "description", "settings", "rows"}, "profile")
     rows = fields(profile.get("rows"), {str(i) for i in range(6)}, "profile.rows")
     base = DEFAULTS | settings(profile.get("settings", {}), "profile.settings")
     batch = settings(config.get("settings", {}), "config.settings")
@@ -173,7 +183,7 @@ def load_keys(path, profile_override=None):
             result[key] = validate(base | row_settings | batch | overrides | {"row": row})
         except ValueError as exc:
             raise ValueError(f"{key}: {exc}") from exc
-    return result, profile_path
+    return result
 
 
 def find_openscad(explicit=None):
