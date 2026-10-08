@@ -1,4 +1,4 @@
-"""Export the Phase 1 calibration keys. Python 3.10+, standard library only."""
+"""Export single-material keys or aligned multicolor keycap parts. Python 3.10+, standard library only."""
 import argparse
 import hashlib
 import json
@@ -59,9 +59,9 @@ def validate(p):
     def require(condition, message):
         if not condition:
             raise ValueError(message)
-    require(p["row"] == 3 and p["width_u"] == 1, "Phase 1 supports only row 3, width_u 1")
+    require(p["row"] == 3 and p["width_u"] == 1, "Currently supports only row 3, width_u 1")
     require(p["orientation"] in ("front", "upright"), "Unsupported orientation")
-    require(p["legend_mode"] in ("blank", "recessed"), "Phase 1 supports blank/recessed legends only")
+    require(p["legend_mode"] in ("blank", "recessed", "multicolor"), "Unsupported legend mode")
     require(15 <= p["key_pitch"] <= 25, "key_pitch must be between 15 and 25 mm")
     for axis in ("width", "depth"):
         require(8 <= p[f"top_{axis}"] < p[f"base_{axis}"] < p["key_pitch"], f"Invalid tapered {axis}")
@@ -82,16 +82,16 @@ def validate(p):
             "Socket leaves less than 0.6 mm of mount wall")
     require(p["stem_diameter"]+2*p["wall"] < top_min, "Mount intersects cavity walls")
     top_minimum = p["height"]-p["dish_depth"]-abs(slope)*p["stem_diameter"]/2
-    require(p["stem_bottom"]+p["socket_depth"]+0.8 < top_minimum-(p["legend_depth"] if p["legend_mode"] == "recessed" else 0),
+    require(p["stem_bottom"]+p["socket_depth"]+0.8 < top_minimum-(p["legend_depth"] if p["legend_mode"] != "blank" else 0),
             "Socket is too deep to retain a closed top below the legend")
     require(p["stem_bottom"] < top_minimum-p["roof"], "Mount cannot connect to roof")
     require(0 < p["legend_size"] <= 6 and len(p["legend_font"]) in range(1, 161), "Invalid legend size/font")
     require(abs(p["legend_x"])+p["legend_size"] < p["top_width"]/2-p["corner_radius"] and
             abs(p["legend_y"])+p["legend_size"] < p["top_depth"]/2-p["corner_radius"], "Legend outside safe area")
-    if p["legend_mode"] == "recessed":
-        require(len(p["legend"]) == 1 and 33 <= ord(p["legend"]) <= 126, "Phase 1 legends must be one printable ASCII glyph")
+    if p["legend_mode"] != "blank":
+        require(len(p["legend"]) == 1 and 33 <= ord(p["legend"]) <= 126, "Legends must be one printable ASCII glyph")
         require(p["legend_depth"] > 0 and p["roof"]-p["legend_depth"] >= 0.8,
-                "Recess must leave at least 0.8 mm of roof backing")
+                "Legend must leave at least 0.8 mm of roof backing")
     return p
 
 
@@ -156,7 +156,14 @@ def render(executable, params, destination, timeout=180):
         raise ValueError(f"OpenSCAD failed for {destination.name}:\n{log.strip()}")
     if not destination.is_file():
         raise ValueError(f"OpenSCAD produced no STL for {destination.name}:\n{log.strip()}")
-    return inspect_stl(destination), log
+    is_legend = params.get("part") == "legend" and params["legend_mode"] == "multicolor"
+    return inspect_stl(destination, require_connected=not is_legend, require_on_bed=not is_legend), log
+
+
+def export_parts(key, params):
+    if params["legend_mode"] == "multicolor":
+        return {"body": f"{key}.body.stl", "legend": f"{key}.legend.stl"}
+    return {"assembled": f"{key}.stl"}
 
 
 def main(argv=None):
@@ -190,7 +197,9 @@ def main(argv=None):
             raise ValueError("OpenSCAD --version failed")
         version = (version_result.stdout + version_result.stderr).strip()
         output = (args.output or ROOT / "output" / config.stem).resolve()
-        names = [f"{key}.stl" for key in keys] + [f"{key}.log" for key in keys] + ["manifest.json"]
+        jobs = {key: export_parts(key, p) for key, p in keys.items()}
+        stls = [name for parts in jobs.values() for name in parts.values()]
+        names = stls + [str(Path(name).with_suffix(".log")) for name in stls] + ["manifest.json"]
         conflicts = [name for name in names if (output / name).exists()]
         if conflicts and not args.force:
             raise ValueError(f"Output exists ({', '.join(conflicts)}); choose another folder or --force")
@@ -202,14 +211,21 @@ def main(argv=None):
         with tempfile.TemporaryDirectory(prefix=".export-", dir=output) as staging:
             stage = Path(staging)
             for key, p in keys.items():
-                print(f"Rendering {key}...", flush=True)
-                mesh, log = render(executable, p, stage / f"{key}.stl")
-                (stage / f"{key}.log").write_text(log, encoding="utf-8")
-                manifest["keys"][key] = {"file": f"{key}.stl", "settings": p, "mesh": mesh}
+                parts = {}
+                for role, filename in jobs[key].items():
+                    print(f"Rendering {key} / {role}...", flush=True)
+                    mesh, log = render(executable, p | {"part": role}, stage / filename)
+                    (stage / Path(filename).with_suffix(".log")).write_text(log, encoding="utf-8")
+                    parts[role] = {"file": filename, "mesh": mesh}
+                if p["legend_mode"] == "multicolor":
+                    manifest["keys"][key] = {"settings": p, "parts": parts,
+                        "import": "One object with body and legend parts; preserve shared coordinates. Assign a filament to each part."}
+                else:
+                    manifest["keys"][key] = {"settings": p, **parts["assembled"]}
             (stage / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
             for name in names:
                 (stage / name).replace(output / name)
-        print(f"Exported {len(keys)} keys to {output}\nMesh checks passed; physical fit and support-free printing remain unverified.")
+        print(f"Exported {len(keys)} keys ({len(stls)} STL files) to {output}\nMesh checks passed; physical fit and support-free printing remain unverified.")
         return 0
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"Error: {exc}", file=sys.stderr)

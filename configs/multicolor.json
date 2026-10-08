@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "profile": "profiles/cherry-like.json",
+  "settings": {"orientation": "front", "legend_mode": "multicolor", "legend_depth": 1.2, "roof": 2.0},
+  "keys": [
+    {"id": "color-a", "settings": {"legend": "A"}},
+    {"id": "color-b", "settings": {"legend": "B"}},
+    {"id": "color-o", "settings": {"legend": "O"}},
+    {"id": "color-8", "settings": {"legend": "8"}},
+    {"id": "color-fine", "settings": {"legend": "!", "legend_size": 3.5}}
+  ]
+}

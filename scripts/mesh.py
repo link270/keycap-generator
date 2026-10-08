@@ -5,7 +5,7 @@ from pathlib import Path
 import struct
 
 
-def inspect_stl(path: Path) -> dict:
+def inspect_stl(path: Path, *, require_connected=True, require_on_bed=True) -> dict:
     data = path.read_bytes()
     if len(data) < 84:
         raise ValueError(f"{path.name}: missing or empty STL")
@@ -16,6 +16,7 @@ def inspect_stl(path: Path) -> dict:
     directions = Counter()
     parents = {}
     volume = 0.0
+    face_volumes = []
     low = [math.inf] * 3
     high = [-math.inf] * 3
 
@@ -37,7 +38,9 @@ def inspect_stl(path: Path) -> dict:
         normal = (ab[1]*ac[2]-ab[2]*ac[1], ab[2]*ac[0]-ab[0]*ac[2], ab[0]*ac[1]-ab[1]*ac[0])
         if sum(n*n for n in normal) < 1e-20:
             raise ValueError(f"{path.name}: degenerate triangle")
-        volume += (a[0]*(b[1]*c[2]-b[2]*c[1]) + a[1]*(b[2]*c[0]-b[0]*c[2]) + a[2]*(b[0]*c[1]-b[1]*c[0])) / 6
+        face_volume = (a[0]*(b[1]*c[2]-b[2]*c[1]) + a[1]*(b[2]*c[0]-b[0]*c[2]) + a[2]*(b[0]*c[1]-b[1]*c[0])) / 6
+        volume += face_volume
+        face_volumes.append((a, face_volume))
         for v in vertices:
             for axis in range(3):
                 low[axis] = min(low[axis], v[axis])
@@ -50,9 +53,12 @@ def inspect_stl(path: Path) -> dict:
     if any(n != 2 for n in edges.values()) or any(directions.values()):
         raise ValueError(f"{path.name}: mesh is not closed with consistent winding")
     components = len({root(v) for v in parents})
-    if components != 1 or volume <= 0:
-        raise ValueError(f"{path.name}: expected one connected positive-volume surface")
-    if abs(low[2]) > 0.002:
+    component_volumes = Counter()
+    for vertex, signed_volume in face_volumes:
+        component_volumes[root(vertex)] += signed_volume
+    if (require_connected and components != 1) or any(v <= 0 for v in component_volumes.values()):
+        raise ValueError(f"{path.name}: invalid connectedness or nonpositive component volume")
+    if low[2] < -0.002 or (require_on_bed and abs(low[2]) > 0.002):
         raise ValueError(f"{path.name}: model is not on the bed (min Z={low[2]:.5f})")
     return {"triangles": count, "bounds_mm": [low, high], "volume_mm3": round(volume, 4),
             "closed": True, "consistent_winding": True, "components": components}

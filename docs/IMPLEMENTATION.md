@@ -10,9 +10,10 @@ Build a configurable OpenSCAD generator that produces printable keycaps, startin
 - [x] Create a private GitHub repository and configure origin.
 - [x] Implement Phase 1 geometry/export and generate the calibration batch.
 - [x] Run software, mesh, and automated slicer checks.
+- [x] Implement Phase 2 aligned multicolor parts and verify five paired samples.
 - [ ] Physically print and validate switch fit, travel, and print quality.
 
-As of 2026-10-08, Phase 1 software is implemented and nine calibration STLs have passed export, mesh, and generic slicing checks. Physical validation is still pending, so Phase 1 is not yet fully complete. The UI and later phases are not implemented. The private GitHub remote is configured; the Phase 1 baseline is committed locally; no push has been requested.
+As of 2026-10-08, Phase 1 and Phase 2 software are implemented. Nine single-material calibration STLs and five multicolor pairs have passed software/mesh checks and generic slicing. Physical validation is pending for both phases. Later phases and the UI are not implemented. Phase 1 is committed locally as `8a622df`; Phase 2 is uncommitted. No push has been requested.
 
 ## Decisions to preserve
 
@@ -53,10 +54,11 @@ Completion: export succeeds, slicer inspection is documented, and at least one b
 
 ## Phase 2  Flush multicolor legends
 
-- [ ] Derive complementary body and legend volumes from the same geometry so the legend follows the dished surface without protruding or leaving unintended gaps.
-- [ ] Export body and legend as aligned STL parts using the same origin and print transform. Do not center or arrange each part independently.
-- [ ] Verify import as parts of one object and material assignment in the chosen slicer. STL itself carries no filament/color assignment; direct 3MF packaging is optional later work.
-- [ ] Test islands in A/B/O/8, thin strokes, and small punctuation. Check that enclosed regions remain mechanically supported in the completed keycap.
+- [x] Derive complementary body and legend volumes from the same geometry so the legend follows the dished surface without protruding or leaving unintended gaps.
+- [x] Export body and legend as aligned STL parts using the same origin and print transform. Do not center or arrange each part independently.
+- [x] Verify one-object/two-part import and material assignment using PrusaSlicer 2.9.3 CLI through an indexed AMF test fixture and 3MF round-trip. GUI import on the actual machine profile remains a user check. STL itself carries no filament/color assignment; direct 3MF packaging is optional later work.
+- [x] Test A/B/O/8 and small punctuation in geometry and generic slicing. Bodies remain connected through backing; both exclamation-mark components produce legend toolpaths. Physical strength remains unverified.
+- [x] Set the multicolor batch to 1.2 mm legend depth / 2.0 mm roof after the 0.6 mm layer lost fine detail in slicing. Keep Phase 1 defaults unchanged.
 - [ ] Print representative multicolor samples and record both quality and material-change cost. Keep same-print material boundaries separate from assembly clearances for independently printed parts.
 
 Completion: a slicer-recognized multicolor key has a flush legend and prints successfully with the chosen baseline settings.
@@ -108,10 +110,10 @@ At the end of a work session, update completed checkboxes, decisions that change
 
 ## Handoff notes
 
-- Current phase: Phase 1 software complete; physical calibration pending. See docs/calibration.md for settings, trial history, and measured-result template.
-- Next action: slice and physically print blank plus fit-000/010/020 on the selected machine/material. Start with fit-020, compare fit and full travel, then print the legend samples. Record results before declaring the baseline calibrated.
+- Current phase: Phases 1 and 2 software complete; physical calibration pending. See docs/calibration.md for settings, trial history, and measured-result template.
+- Next action: slice and physically print blank plus fit-000/010/020 on the selected machine/material. Start with fit-020, compare fit and full travel, then print the recessed samples. Import a multicolor pair using docs/multicolor.md, inspect both filament paths, and print A plus the small exclamation mark. Recheck clearance with the thicker multicolor roof. Record results before declaring either baseline calibrated.
 - Hardware targets: Prusa MK3S+ or Bambu Lab P1S, PLA or PETG, and standard MX-style cross switches. Exact machine/material profile and switch model remain to be recorded for each physical run. Other printers/materials can use the STL/configuration workflow with their own calibration.
-- Verification: 12 unit tests and 4 actual-render geometry tests passed; all 9 STLs passed mesh and PrusaSlicer 2.9.3 checks at 0.2 mm. No physical prints have been performed. A recessed mount and no-brim trial had slicer warnings; preserve the documented trial history.
-- Scope limits: one approximate home-row 1u profile; blank/recessed single ASCII glyphs only. Multicolor, wider keys, additional rows, split inserts, and UI remain later phases.
+- Verification: 17 unit tests, 5 actual-render geometry tests, and 1 multipart slicer integration test passed across targeted runs. All 9 single-material STLs and 5 multicolor pairs passed their documented checks in PrusaSlicer 2.9.3 at 0.2 mm. No physical prints have been performed. A recessed mount and no-brim trial had slicer warnings; preserve the documented trial history.
+- Scope limits: one approximate home-row 1u profile; blank/recessed/multicolor single ASCII glyphs only. Wider keys, additional rows, split inserts, and UI remain later phases. Multicolor exports share one print transform; never independently ground the legend. No production 3MF exporter yet.
 - Needed before full-set expansion: confirm keyboard layout, stabilizer type/spacing, and spacebar size.
-- Repository: local main branch initialized; origin is https://github.com/link270/keycap-generator.git and private visibility was verified. Phase 1 baseline committed locally at the user's request. No push requested; the remote remains empty.
+- Repository: local main branch initialized; origin is https://github.com/link270/keycap-generator.git and private visibility was verified. Phase 1 baseline committed locally as `8a622df` at the user's request; Phase 2 changes are uncommitted. No push requested; the remote remains empty.

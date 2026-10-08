@@ -1,4 +1,4 @@
-// Phase 1: provisional Cherry-like home row. Dimensions in mm.
+// Phases 1 and 2: provisional Cherry-like home row. Dimensions in mm.
 // +X right, +Y rear, +Z up; skirt bottom Z=0. See docs/calibration.md.
 width_u = 1;
 row = 3;
@@ -20,7 +20,7 @@ socket_arm = 1.17;
 socket_depth = 3.8;
 socket_fit = 0.1; // Total addition to each cross dimension, NOT per-side clearance.
 entry_chamfer = 0.15;
-legend_mode = "recessed"; // [blank,recessed]
+legend_mode = "recessed"; // [blank,recessed,multicolor]
 legend = "A";
 legend_font = "Liberation Sans:style=Bold";
 legend_size = 5;
@@ -28,6 +28,7 @@ legend_depth = 0.6;
 legend_x = 0;
 legend_y = 0;
 orientation = "front"; // [front,upright]
+part = "assembled"; // [assembled,body,legend]
 
 $fn = 64;
 eps = 0.01;
@@ -38,9 +39,11 @@ dish_radius = (top_width*top_width)/(8*dish_depth) + dish_depth/2;
 cross_span = socket_span + socket_fit;
 cross_arm = socket_arm + socket_fit;
 
-assert(width_u == 1 && row == 3, "Phase 1 supports only 1u row 3.");
+assert(width_u == 1 && row == 3, "Currently supports only 1u row 3.");
 assert(orientation == "front" || orientation == "upright", "Unsupported orientation.");
-assert(legend_mode == "blank" || legend_mode == "recessed", "Unsupported legend mode.");
+assert(legend_mode == "blank" || legend_mode == "recessed" || legend_mode == "multicolor", "Unsupported legend mode.");
+assert(part == "assembled" || part == "body" || part == "legend", "Unsupported part.");
+assert(part != "legend" || legend_mode == "multicolor", "Legend part requires multicolor mode.");
 assert(base_width < key_pitch && base_depth < key_pitch, "Cap must fit the key pitch.");
 assert(top_width < base_width && top_depth < base_depth, "Shell must taper inward.");
 assert(corner_radius > 0 && corner_radius < min(top_width,top_depth)/2, "Invalid corner radius.");
@@ -53,7 +56,7 @@ assert(cross_arm > 0 && cross_span > cross_arm, "Invalid socket cross.");
 assert(stem_diameter/2 - sqrt(pow(cross_span/2+entry_chamfer,2)+pow(cross_arm/2+entry_chamfer,2)) >= 0.6,
        "Socket leaves less than 0.6 mm around the mount.");
 assert(stem_diameter+2*wall < min(top_width,top_depth), "Mount intersects cavity walls.");
-assert(stem_bottom+socket_depth+0.8 < height-dish_depth-abs(tan(top_tilt))*stem_diameter/2-(legend_mode == "recessed" ? legend_depth : 0),
+assert(stem_bottom+socket_depth+0.8 < height-dish_depth-abs(tan(top_tilt))*stem_diameter/2-(legend_mode != "blank" ? legend_depth : 0),
        "Socket approaches the typing surface.");
 assert(stem_bottom < height-dish_depth-roof-abs(tan(top_tilt))*stem_diameter/2, "Mount cannot meet roof.");
 assert(legend_mode == "blank" || (len(legend) == 1 && legend_size > 0 && legend_depth > 0 && roof-legend_depth >= 0.8),
@@ -130,7 +133,7 @@ module legend_cut() {
     }
 }
 
-module keycap() {
+module blank_keycap() {
     difference() {
         union() {
             difference() { outside(); cavity(); }
@@ -140,10 +143,32 @@ module keycap() {
             }
         }
         socket();
-        if(legend_mode == "recessed") legend_cut();
     }
 }
 
+// The same volume defines both the body pocket and its flush material insert.
+module legend_volume() {
+    intersection() { blank_keycap(); legend_cut(); }
+}
+
+module keycap_body() {
+    difference() {
+        blank_keycap();
+        if(legend_mode != "blank") legend_volume();
+    }
+}
+
+module keycap() {
+    if(part == "legend") legend_volume();
+    else if(part == "body" || legend_mode != "multicolor") keycap_body();
+    else {
+        color("SlateGray") render() keycap_body();
+        color("Ivory") render() legend_volume();
+    }
+}
+
+// Apply this transform to every part unchanged. The legend intentionally floats
+// in the shared coordinates until assembled with the body in the slicer.
 if(orientation == "front")
     translate([0,0,base_depth/2*sin(front_angle)]) rotate([front_angle,0,0]) keycap();
 else keycap();

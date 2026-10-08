@@ -43,7 +43,7 @@ class ConfigurationTests(unittest.TestCase):
 
     def test_invalid_geometry_and_unsupported_modes(self):
         cases = [{"width_u": 2}, {"row": 1}, {"wall": True}, {"height": float("nan")},
-                 {"legend_mode": "multicolor"}, {"legend": "AB"}, {"legend_depth": 1},
+                 {"legend_mode": "through_cut"}, {"legend": "AB"}, {"legend_depth": 1},
                  {"socket_depth": 8}, {"socket_depth": .05}, {"stem_diameter": 6.05, "socket_fit": .2}, {"socket_fit": 2}, {"stem_diameter": 4},
                  {"legend_y": 5}, {"top_depth": 19}, {"dish_depth": 0}, {"roof": 8}]
         for changes in cases:
@@ -138,6 +138,37 @@ class MeshTests(unittest.TestCase):
             path.write_bytes(b"")
             with self.assertRaises(ValueError):
                 inspect_stl(path)
+
+
+    def test_legend_may_float_but_never_go_below_bed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "legend.stl"
+            self.tetra(path, shift=1)
+            self.assertEqual(inspect_stl(path, require_on_bed=False)["components"], 1)
+            self.tetra(path, shift=-1)
+            with self.assertRaises(ValueError):
+                inspect_stl(path, require_on_bed=False)
+
+    def test_disconnected_legends_still_require_closed_positive_components(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "legend.stl"
+            self.tetra(path)
+            first = path.read_bytes()[84:]
+            self.tetra(path, shift=2)
+            second = path.read_bytes()[84:]
+            header = bytes(80) + struct.pack("<I", 8)
+            path.write_bytes(header + first + second)
+            with self.assertRaises(ValueError):
+                inspect_stl(path)
+            self.assertEqual(inspect_stl(path, require_connected=False)["components"], 2)
+            inverted = b""
+            for offset in range(0, len(second), 50):
+                values = list(struct.unpack_from("<12fH", second, offset))
+                values[6:9], values[9:12] = values[9:12], values[6:9]
+                inverted += struct.pack("<12fH", *values)
+            path.write_bytes(header + first + inverted)
+            with self.assertRaises(ValueError):
+                inspect_stl(path, require_connected=False)
 
 
 if __name__ == "__main__":

@@ -77,3 +77,23 @@ Record each run below, including unsuccessful ones. Do not replace old failures 
 Earlier trial: a recessed mount bottom (0.8 mm above the skirt) and the initial shell tessellation produced collapsing-overhang/loose-extrusion warnings in the front-down slicing check. The final model uses a flush mount and explicit triangular faces. A no-brim check on the revised geometry still warned about adhesion; the 3 mm outer brim removed the reported warning. Keep these changes unless a new slicing/physical comparison justifies revisiting them. This comparison changed more than one variable, so it does not isolate a single cause.
 
 Generated STL/render evidence is under `output/calibration/`; temporary slicing logs and generic G-code are under `work/slicer-check/`. Both are ignored. Preserve measured physical results and reusable settings here and in versioned JSON configurations.
+
+## Phase 2 multicolor evidence (2026-10-08)
+
+The five keys in `configs/multicolor.json` export as paired body/legend STLs. The preset uses a 1.2 mm colored layer and a 2.0 mm roof (0.8 mm remaining backing), while the Phase 1 preset stays unchanged. No assembly clearance or stencil bridges are added. Body/legend volume sums match the blank with the same roof, and sampled rays verify a flush outer surface and matching interface. Bodies are connected; the exclamation mark has two closed legend components. Recheck switch travel with the thicker roof during physical calibration.
+
+All five pairs passed generic PrusaSlicer 2.9.3 CLI checks at 0.4 mm nozzle / 0.2 mm layers, three perimeters, no supports, and 3 mm brim. An indexed AMF test fixture preserves the STL coordinates and assigns body to material 1 and legend to material 2. Round-tripped 3MF contains one object with two model parts, matching bounds, and no reported mesh repairs. This checks the import pipeline, not GUI operation or a hardware-specific printer profile. The actual STL assembly was also visually inspected in an OpenSCAD preview.
+
+| Sample | Legend volume (mm3) | Slicer legend filament (mm, 1.75 mm diameter) | Layers with legend paths | Material switches |
+| --- | ---: | ---: | ---: | ---: |
+| A | 11.7857 | 4.46 | 24 | 24 |
+| B | 15.9286 | 6.10 | 24 | 24 |
+| O | 14.0197 | 5.18 | 24 | 24 |
+| 8 | 12.4948 | 4.64 | 24 | 24 |
+| Small ! | 2.2666 | 0.64 | 17 | 18 |
+
+These are generic toolpath estimates without a purge tower, not printer-ready material/time estimates. The bar and dot of `!` each have extrusion paths (13 and 4 distinct layers respectively). Tiny features still lose detail: the punctuation's calculated deposition is roughly 68% of its mesh volume, versus roughly 89-92% for the larger letters. Inspect its readability in the actual slicer preview and print; increase its font size if necessary. Material switching, purge waste, surface finish, opacity, and inter-material bonding remain physically unmeasured.
+
+Trial history: the initial 0.6 mm legend layer with 1.6 mm roof retained substantially less detail; with the corrected import fixture, A used about 1.17 mm of legend filament and the small `!` only 0.01 mm. Increasing layer depth to 1.2 mm improved both, with 0.8 mm backing preserved. An earlier AMF fixture wrote duplicate rather than shared vertex indices and produced misleading toolpaths; those results are invalid and were rerun after indexing the vertices. Direct STL exports were unaffected. Classic-perimeter trials reported stability warnings; the validated baseline uses PrusaSlicer's Arachne default. Do not claim support-free physical success from the warning-free baseline.
+
+Final exports and source hashes: `output/multicolor/`. Generic AMF/3MF, slicing logs, G-code, and measured report: `work/multicolor-slicer/`. These remain ignored. See [multicolor guide](multicolor.md) for physical import and validation steps.
