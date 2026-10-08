@@ -140,3 +140,14 @@ class SplitGeometryTests(unittest.TestCase):
         p=self.keys['insert-o'] | {'legend_size':.2,'part':'carrier'}
         with self.assertRaisesRegex(ValueError,'Insert vanished'):
             export.render(export.find_openscad(),p,self.folder/'erased.stl')
+
+    def test_erased_window_is_rejected_and_visible_window_still_exports(self):
+        p=self.keys['window-i'] | {'part':'shell'}
+        for orientation in ('front', 'upright'):
+            with self.subTest(orientation=orientation):
+                visible=p | {'orientation':orientation}
+                export.render(export.find_openscad(),visible,self.folder/f'window-{orientation}.stl')
+                erased=visible | {'bridge_width':1.2, 'bridge_pitch':2.4}
+                export.validate({k:v for k,v in erased.items() if k!='part'})
+                with self.assertRaisesRegex(ValueError,'Window vanished'):
+                    export.render(export.find_openscad(),erased,self.folder/f'erased-window-{orientation}.stl')

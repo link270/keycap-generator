@@ -229,6 +229,12 @@ def render(executable, params, destination, timeout=180):
         highest = mesh["bounds_mm"][1][2] if params["orientation"] == "upright" else -mesh["bounds_mm"][0][1]
         if highest <= split_z+.01:
             raise ValueError("Insert vanished after stencil/clearance cuts; enlarge the legend or reduce clearance/bridges")
+    if params["construction"] == "split" and params.get("part") == "shell" and params["legend_mode"] == "window":
+        # Mesh validity alone cannot distinguish a window from an untouched shell.
+        with tempfile.TemporaryDirectory(prefix=".window-check-", dir=destination.parent) as folder:
+            blank, _ = render(executable, params | {"legend_mode": "blank"}, Path(folder) / "blank.stl", timeout)
+        if blank["volume_mm3"] - mesh["volume_mm3"] <= .0001:
+            raise ValueError("Window vanished after stencil cuts; enlarge the legend or reduce bridges")
     return mesh, log
 
 
@@ -263,6 +269,84 @@ def assembly_preview(params, parts):
     return "\n".join(lines)+"\n"
 
 
+def manifest_files(key, entry):
+    """Accept only exporter-owned filenames; never use unchecked manifest paths."""
+    if not isinstance(key, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", key) or key in RESERVED or not isinstance(entry, dict):
+        raise ValueError("Invalid existing manifest key; choose a new output folder")
+    if "parts" in entry:
+        parts = entry["parts"]
+        if not isinstance(parts, dict) or set(parts) not in ({"body", "legend"}, {"shell", "carrier"}):
+            raise ValueError(f"Invalid existing manifest parts for {key}")
+        stls = []
+        for role, part in parts.items():
+            name = f"{key}.{role}.stl"
+            if not isinstance(part, dict) or part.get("file") != name:
+                raise ValueError(f"Invalid existing manifest filename for {key}")
+            stls.append(name)
+    else:
+        stls = [f"{key}.stl"]
+        if entry.get("file") != stls[0]:
+            raise ValueError(f"Invalid existing manifest filename for {key}")
+    names = set(stls) | {str(Path(name).with_suffix(".log")) for name in stls}
+    if "assembly_preview" in entry:
+        if entry["assembly_preview"] != f"{key}.assembly.scad":
+            raise ValueError(f"Invalid existing manifest preview for {key}")
+        names.add(entry["assembly_preview"])
+    return names
+
+
+def previous_export(output):
+    path = output / "manifest.json"
+    if not path.exists():
+        return {}, {}
+    previous = read_json(path)
+    if not isinstance(previous, dict) or not isinstance(previous.get("keys"), dict):
+        raise ValueError("Invalid existing manifest; choose a new output folder")
+    files = {key: manifest_files(key, entry) for key, entry in previous["keys"].items()}
+    # Older manifests recorded provenance only at the batch level.
+    provenance = {field: previous[field] for field in ("generated_utc", "openscad", "sources") if field in previous}
+    for entry in previous["keys"].values():
+        entry.setdefault("provenance", provenance)
+    return previous["keys"], files
+
+
+def publish(stage, output, names, obsolete):
+    """Roll back handled filesystem failures; retain backups if rollback also fails."""
+    backup = Path(tempfile.mkdtemp(prefix=".export-backup-", dir=output))
+    moved, installed = [], []
+    try:
+        # Secure all previous files before installing any new ones. A locked
+        # destination fails here, while its old contents are still untouched.
+        for name in dict.fromkeys([*names, *sorted(obsolete)]):
+            target = output / name
+            if target.exists():
+                if not target.is_file() or target.is_symlink():
+                    raise ValueError(f"Refusing to replace non-regular export: {target}")
+                target.replace(backup / name)
+                moved.append(name)
+        for name in names:
+            (stage / name).replace(output / name)
+            installed.append(name)
+    except (OSError, ValueError) as exc:
+        failures = []
+        for name in reversed(installed):
+            try:
+                (output / name).unlink()
+            except OSError as error:
+                failures.append(str(error))
+        for name in reversed(moved):
+            try:
+                (backup / name).replace(output / name)
+            except OSError as error:
+                failures.append(str(error))
+        if failures:
+            raise ValueError(f"Export failed ({exc}); rollback incomplete. Recover previous files from {backup}. "
+                             + "; ".join(failures)) from exc
+        shutil.rmtree(backup)
+        raise
+    shutil.rmtree(backup)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=ROOT / "configs/calibration.json")
@@ -273,7 +357,7 @@ def main(argv=None):
     parser.add_argument("--legend-mode", choices=("blank", "recessed", "raised", "multicolor"), help="Override nonblank legends; multicolor uses at least 1.2 mm color / 2 mm roof")
     parser.add_argument("--openscad", help="OpenSCAD executable; prefer openscad.com on Windows")
     parser.add_argument("--dry-run", action="store_true", help="Validate and list keys without OpenSCAD")
-    parser.add_argument("--force", action="store_true", help="Replace matching exports after all renders succeed")
+    parser.add_argument("--force", action="store_true", help="Update selected keys, retiring their tracked obsolete files after all renders succeed")
     args = parser.parse_args(argv)
     try:
         config = args.config.resolve()
@@ -311,11 +395,17 @@ def main(argv=None):
         conflicts = [name for name in names if (output / name).exists()]
         if conflicts and not args.force:
             raise ValueError(f"Output exists ({', '.join(conflicts)}); choose another folder or --force")
+        retained, tracked = previous_export(output)
+        obsolete = set().union(*(tracked.get(key, set()) for key in keys)) - set(names)
+        for key in keys:
+            retained.pop(key, None)
         output.mkdir(parents=True, exist_ok=True)
         manifest = {"generated_utc": datetime.now(timezone.utc).isoformat(), "openscad": version,
                     "physical_validation": "pending", "slicer_validation": "not performed by exporter",
                     "sources": {str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p):
-                                hashlib.sha256(p.read_bytes()).hexdigest() for p in (config, profile, MODEL)}, "keys": {}}
+                                hashlib.sha256(p.read_bytes()).hexdigest() for p in (config, profile, MODEL)}, "keys": retained,
+                    "metadata_scope": "Top-level provenance describes the latest update; each key retains its own provenance."}
+        provenance = {field: manifest[field] for field in ("generated_utc", "openscad", "sources")}
         with tempfile.TemporaryDirectory(prefix=".export-", dir=output) as staging:
             stage = Path(staging)
             for key, p in keys.items():
@@ -334,9 +424,9 @@ def main(argv=None):
                         "import": "One object with body and legend parts; preserve shared coordinates. Assign a filament to each part."}
                 else:
                     manifest["keys"][key] = {"settings": p, **parts["assembled"]}
+                manifest["keys"][key]["provenance"] = provenance
             (stage / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-            for name in names:
-                (stage / name).replace(output / name)
+            publish(stage, output, names, obsolete)
         print(f"Exported {len(keys)} keys ({len(stls)} STL files) to {output}\nMesh checks passed; physical fit and support-free printing remain unverified.")
         return 0
     except (OSError, ValueError, subprocess.SubprocessError) as exc:

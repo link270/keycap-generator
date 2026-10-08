@@ -19,6 +19,13 @@ Build a configurable OpenSCAD generator that produces printable keycaps, startin
 
 As of 2026-10-08, all six software phases are implemented. Phase 6 adds a small Tkinter interface using the existing JSON resolver, OpenSCAD geometry, and CLI exporter. All 55 tests pass, including actual Tk preview/export jobs and the existing geometry/slicer regressions. Physical validation remains pending for every phase; software checks do not close physical completion gates. Phase 5 is committed locally as `fd0dc93`; Phase 6 is committed with this documentation at the user's request. No push has been requested.
 
+## Post-review fixes (2026-10-08)
+
+- Export publication now backs up all affected existing files before installing new ones, restores them on handled write failures, and retains a recovery folder if rollback also fails. This does not promise crash/power-loss atomicity; export to each destination from one process at a time.
+- Output folders update incrementally. Selected keys replace their own records and retire only manifest-tracked obsolete files; other keys retain their files and per-key provenance. Older manifests inherit their original batch provenance. Untracked unrelated files remain untouched. Use a fresh folder for a replacement collection.
+- Window shell exports compare against a blank-shell render to reject completely erased stencil windows. Partial glyph loss, slicer loss, and physical readability still need inspection.
+- Validation: all 63 tests pass with render, slicer, and Tk UI checks enabled (177.487 seconds). Eight new regressions cover incremental updates, retired split references, protected outputs, publication/rollback failures, an actual Windows exclusive file lock, manifest path safety, and vanished/visible windows in both orientations. No physical print claims changed.
+
 ## Decisions to preserve
 
 - Target a 0.4 mm nozzle. Start at 0.2 mm layer height; test 0.15 and 0.3 mm later rather than promising the full range immediately.
@@ -120,7 +127,7 @@ At the end of a work session, update completed checkboxes, decisions that change
 
 ## Handoff notes
 
-- Current phase: all six software phases complete; physical calibration pending. See docs/calibration.md for settings, trial history, and measured-result template.
+- Current phase: all six software phases complete; post-review export/window fixes implemented and all 63 tests pass. These fixes are committed with this documentation at the user's request. Physical calibration pending. See docs/calibration.md for settings, trial history, and measured-result template.
 - Next action: slice and physically print blank plus fit-000/010/020 on the selected machine/material. Start with fit-020, compare fit and full travel, then print the recessed samples. Import a multicolor pair using docs/multicolor.md, inspect both filament paths, and print A plus the small exclamation mark. Recheck clearance with the thicker multicolor roof. Then test a stabilized modifier, spacebar, representative rows, and vertical numpad keys using docs/ansi104.md. Resolve overhang/adhesion warnings on the actual machine profile before a full print run; a 5 mm brim cleared the generic numpad Enter adhesion warning. For Phase 4 start with split-blank/window-i, then the three O assembly clearances; dry fit before gluing. Inspect insert carrier and spacebar warnings, then check flushness, full travel, joint strength, and light transmission. See docs/split.md. Record results before declaring any baseline calibrated.
 - Hardware targets: Prusa MK3S+ or Bambu Lab P1S, PLA or PETG, and standard MX-style cross switches. Exact machine/material profile and switch model remain to be recorded for each physical run. Other printers/materials can use the STL/configuration workflow with their own calibration.
 - Verification: all 55 tests pass: the previous 44 plus seven document/helper tests and four Tk interaction/integration tests. Real raised-key preview/export and multicolor/split helper integration checks passed. See docs/ui.md and docs/calibration.md. Phase 5's 11-key batch exports 13 STLs; its 12 slicer jobs complete, with collapsing-overhang warnings on row-3, row-5, raised, and flat. The custom-profile blank exports and slices without warnings. Full-layout preset evidence is recorded in docs/calibration.md. Earlier phases retain their documented warnings and physical gates.

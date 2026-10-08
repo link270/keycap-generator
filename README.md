@@ -36,7 +36,9 @@ python scripts/export.py --keys blank --orientation upright --output output/upri
 python scripts/export.py --openscad 'C:\Program Files\OpenSCAD\openscad.com'
 ```
 
-The initial batch is already generated locally. Add `--force` to replace matching exports; existing files are otherwise protected. Each batch contains STL files, render logs, and a manifest recording resolved settings, source hashes, OpenSCAD version, and mesh checks. A failed render does not replace existing exports.
+The initial batch is already generated locally. Add `--force` to update selected keys in an existing output folder; existing files are otherwise protected. Updates preserve other keys and their manifest records, and retire only previously tracked obsolete files for the selected keys (including old parts, logs, and assembly references when construction changes). Untracked files are preserved unless their names match the new export. Each key records its own settings, source hashes, OpenSCAD version, and mesh checks; top-level provenance describes the latest update.
+
+All requested parts render before publication. Existing affected files are backed up before new files are installed, and handled publication failures roll back the update. If rollback itself fails, the error identifies a retained `.export-backup-*` folder for recovery; restore those files before reusing the destination. This is not a crash/power-loss transaction. Use one export process per output folder and wait for it to finish before importing its files. A fresh output folder is appropriate when replacing an entire collection, because unselected keys are deliberately retained.
 
 You can also open `scad/keycap.scad` directly in OpenSCAD, adjust its parameters, render with F6, and export an STL. The Python helper invokes OpenSCAD's [documented command-line export interface](https://files.openscad.org/documentation/manual/Using_OpenSCAD_in_a_command_line_environment.html).
 
