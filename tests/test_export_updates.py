@@ -31,6 +31,7 @@ class ExportUpdateTests(unittest.TestCase):
         stack.enter_context(patch.object(export.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "test", "")))
         stack.enter_context(patch.object(export, "render", side_effect=self.render))
         stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+        stack.enter_context(patch.object(export, "write_3mf", side_effect=lambda dest, parts, name: dest.write_text(self.generation + name)))
         self.errors = stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
 
     def render(self, executable, params, destination):
@@ -75,7 +76,7 @@ class ExportUpdateTests(unittest.TestCase):
         config["keys"][0]["settings"]["construction"] = "single"
         self.config.write_text(json.dumps(config))
         self.assertEqual(self.run_export("--force"), 0)
-        self.assertEqual(set(self.contents()), {"a.stl", "a.log", "manifest.json"})
+        self.assertEqual(set(self.contents()), {"a.stl", "a.log", "a.3mf", "manifest.json"})
 
     def test_promotion_failure_restores_files_and_removes_new_outputs(self):
         self.assertEqual(self.run_export(), 0)
@@ -142,4 +143,22 @@ class ExportUpdateTests(unittest.TestCase):
         self.assertEqual(self.run_export(), 0)
         before = self.contents()
         self.assertEqual(self.run_export("--keys", "a"), 1)
+        self.assertEqual(before, self.contents())
+
+    def test_packaging_failure_preserves_previous_export(self):
+        self.assertEqual(self.run_export(), 0)
+        before = self.contents()
+        with patch.object(export, "write_3mf", side_effect=ValueError("package failed")):
+            self.assertEqual(self.run_export("--force"), 1)
+        self.assertEqual(before, self.contents())
+        self.assertFalse(list(self.output.glob(".export-*")))
+
+    def test_unsafe_package_path_is_rejected(self):
+        self.assertEqual(self.run_export(), 0)
+        path = self.output / "manifest.json"
+        manifest = json.loads(path.read_text())
+        manifest["keys"]["a"]["packages"]["assembled"] = "../outside.3mf"
+        path.write_text(json.dumps(manifest))
+        before = self.contents()
+        self.assertEqual(self.run_export("--force"), 1)
         self.assertEqual(before, self.contents())

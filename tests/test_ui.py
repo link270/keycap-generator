@@ -173,6 +173,8 @@ class EditorTests(unittest.TestCase):
             self.assertEqual(list(manifest['keys']),['blank'])
             self.assertEqual(manifest['keys']['blank']['settings']['legend_mode'],'raised')
             self.assertTrue(manifest['keys']['blank']['mesh']['closed'])
+            self.assertTrue((Path(folder)/'blank.3mf').is_file())
+            self.assertEqual(manifest['keys']['blank']['units'], 'millimeter')
             # Protected-output errors must reach the GUI without replacing the STL.
             before = (Path(folder)/'blank.stl').read_bytes()
             self.app.export_selected()

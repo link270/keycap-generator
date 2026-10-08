@@ -39,7 +39,8 @@ class SplitExportTests(unittest.TestCase):
             args=['--config',str(export.ROOT/'configs/split.json'),'--keys','window-o','--output',str(folder)]
             with patch.object(export,'find_openscad',return_value='openscad'), \
                  patch.object(export.subprocess,'run',return_value=subprocess.CompletedProcess([],0,'test','')), \
-                 patch.object(export,'render',side_effect=render), contextlib.redirect_stdout(io.StringIO()):
+                 patch.object(export,'render',side_effect=render), \
+                 patch.object(export, "write_3mf", side_effect=lambda dest, parts, name: dest.write_text(name)), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(export.main(args),0)
             entry=json.loads((folder/'manifest.json').read_text())['keys']['window-o']
             self.assertIn('Print separately',entry['import'])

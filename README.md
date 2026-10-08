@@ -36,7 +36,7 @@ python scripts/export.py --keys blank --orientation upright --output output/upri
 python scripts/export.py --openscad 'C:\Program Files\OpenSCAD\openscad.com'
 ```
 
-The initial batch is already generated locally. Add `--force` to update selected keys in an existing output folder; existing files are otherwise protected. Updates preserve other keys and their manifest records, and retire only previously tracked obsolete files for the selected keys (including old parts, logs, and assembly references when construction changes). Untracked files are preserved unless their names match the new export. Each key records its own settings, source hashes, OpenSCAD version, and mesh checks; top-level provenance describes the latest update.
+The initial batch is already generated locally. Add `--force` to update selected keys in an existing output folder; existing files are otherwise protected. Updates preserve other keys and their manifest records, and retire only previously tracked obsolete files for the selected keys (including old parts, logs, and assembly references when construction changes). Untracked files are preserved unless their names match the new export. All geometry uses millimeters. Exports include explicit-millimeter 3MF files alongside unitless STL fallbacks: one 3MF per single/multicolor key, or one per independently printed split part. Decline any inches-conversion prompt for these STLs. Each key records its own settings, source hashes, OpenSCAD version, and mesh checks; top-level provenance describes the latest update.
 
 All requested parts render before publication. Existing affected files are backed up before new files are installed, and handled publication failures roll back the update. If rollback itself fails, the error identifies a retained `.export-backup-*` folder for recovery; restore those files before reusing the destination. This is not a crash/power-loss transaction. Use one export process per output folder and wait for it to finish before importing its files. A fresh output folder is appropriate when replacing an entire collection, because unselected keys are deliberately retained.
 
@@ -64,7 +64,7 @@ See the [ANSI layout guide](docs/ansi104.md) for dimensions, sources, abbreviati
 
 ## Flush multicolor keys
 
-Use `configs/multicolor.json` for A, B, O, 8, and a small exclamation mark. Each key exports `<id>.body.stl` and `<id>.legend.stl`. Import the pair together as **one object with two parts**, preserve their shared coordinates, and assign a filament to each part. Do not drop the legend onto the bed or arrange the parts independently. STL files contain geometry, not color assignments.
+Use `configs/multicolor.json` for A, B, O, 8, and a small exclamation mark. Open `<id>.3mf` as **one object with two named parts**, `body` and `legend`. Their alignment and millimeter units are preserved; verify filament slots 1 and 2. The package contains geometry and part assignments, with no printer profile or G-code. Fallback `<id>.body.stl` and `<id>.legend.stl` files are also exported; import that pair together as parts only if using STLs. Do not drop the legend onto the bed or arrange the parts independently. STL files contain geometry, not color assignments.
 
 The multicolor preset uses a 1.2 mm colored surface layer and a 2.0 mm roof, leaving 0.8 mm backing; the recessed preset keeps its original 0.6/1.6 mm values. These are same-print material boundaries with no assembly gap. For separately printed, glued parts use the Phase 4 split workflow below. See the [multicolor guide](docs/multicolor.md) for import steps and test evidence.
 
@@ -74,7 +74,7 @@ In OpenSCAD, set `legend_mode="multicolor"` and use `part="assembled"` for an F5
 
 Use `configs/split.json` to generate separate outer shells and socket carriers. The carrier slides into a keyed seat from below, with independent assembly clearance, glue allowance, and seating stops. `legend_mode="insert"` adds flush carrier posts for glued two-tone keys; `legend_mode="window"` cuts the shell over a continuous carrier backing for recessed shine-through. Choose a translucent carrier material in your slicer. Optional stencil bridges retain enclosed shell islands in these two modes.
 
-Each key exports `.shell.stl`, `.carrier.stl`, and an `.assembly.scad` reference. **Print the STLs separately in their own orientations**; the assembly preview restores their assembled coordinates. These are not the aligned same-print multicolor parts. See the [split assembly guide](docs/split.md) for configuration, printing, glue-fit calibration, and limitations. Insert carriers and the spacebar shell have documented slicing warnings; actual assembly, full travel, and light transmission remain unverified.
+Each key exports separate `.shell.3mf` / `.carrier.3mf` files with explicit millimeter units, matching STL fallbacks, and an `.assembly.scad` reference. **Print shell/carrier parts separately in their own orientations**; the assembly preview restores their assembled coordinates. These are not the aligned same-print multicolor parts. See the [split assembly guide](docs/split.md) for configuration, printing, glue-fit calibration, and limitations. Insert carriers and the spacebar shell have documented slicing warnings; actual assembly, full travel, and light transmission remain unverified.
 
 ## Print and validate
 

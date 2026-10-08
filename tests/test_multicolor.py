@@ -14,7 +14,6 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 from test_geometry import export, triangles, surfaces
-from slicer_fixture import write_amf
 
 
 class MulticolorExportTests(unittest.TestCase):
@@ -42,6 +41,7 @@ class MulticolorExportTests(unittest.TestCase):
             with patch.object(export, "find_openscad", return_value="openscad"), \
                  patch.object(export.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "test", "")), \
                  patch.object(export, "render", side_effect=render), \
+                 patch.object(export, "write_3mf", side_effect=lambda dest, parts, name: dest.write_text(name)), \
                  contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 code = export.main(["--config", str(export.ROOT / "configs/multicolor.json"),
                                     "--keys", "color-a", "--output", str(folder), "--force"])
@@ -64,7 +64,8 @@ class MulticolorExportTests(unittest.TestCase):
                 return {"closed": True}, ""
             with patch.object(export, "find_openscad", return_value="openscad"), \
                  patch.object(export.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "test", "")), \
-                 patch.object(export, "render", side_effect=render), contextlib.redirect_stdout(io.StringIO()):
+                 patch.object(export, "render", side_effect=render), \
+                 patch.object(export, "write_3mf", side_effect=lambda dest, parts, name: dest.write_text(name)), contextlib.redirect_stdout(io.StringIO()):
                 code = export.main(["--config", str(config), "--output", str(folder / "output")])
             self.assertEqual(code, 0)
             keys = json.loads((folder / "output/manifest.json").read_text())["keys"]
@@ -133,18 +134,19 @@ class MulticolorRenderTests(unittest.TestCase):
         ns = {"m": "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"}
         for name in self.keys:
             with self.subTest(key=name):
-                amf = self.folder / f"{name}.amf"
-                write_amf(amf, self.folder / f"{name}.body.stl", self.folder / f"{name}.legend.stl")
+                package = self.folder / f"{name}.input.3mf"
+                export.write_3mf(package, {role: self.folder / f"{name}.{role}.stl" for role in ("body", "legend")}, name)
                 for action, suffix in (("--export-3mf", "3mf"), ("--export-gcode", "gcode")):
                     result = subprocess.run([executable, "--load", str(export.ROOT / "configs/slicer-check.ini"),
                         "--nozzle-diameter", "0.4,0.4", "--single-extruder-multi-material", action,
-                        "--output", str(self.folder / f"{name}.{suffix}"), str(amf)],
+                        "--output", str(self.folder / f"{name}.{suffix}"), str(package)],
                         capture_output=True, text=True, timeout=180)
                     self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
                     self.assertNotRegex(result.stdout+result.stderr, r"(?i)warning|error|collapsing|loose extrusion")
                 with zipfile.ZipFile(self.folder / f"{name}.3mf") as archive:
                     config = ET.fromstring(archive.read("Metadata/Slic3r_PE_model.config"))
                     model = ET.fromstring(archive.read("3D/3dmodel.model"))
+                self.assertEqual(model.get("unit"), "millimeter")
                 self.assertEqual(len(config.findall("object")), 1)
                 volumes = config.findall(".//volume")
                 self.assertEqual(len(volumes), 2)
@@ -152,6 +154,7 @@ class MulticolorRenderTests(unittest.TestCase):
                 faces = [tuple(int(t.get(a)) for a in ("v1", "v2", "v3")) for t in model.findall(".//m:triangle", ns)]
                 for index, (role, volume) in enumerate(zip(("body", "legend"), volumes), 1):
                     metadata = {m.get("key"): m.get("value") for m in volume.findall("metadata")}
+                    self.assertEqual(metadata["name"], role)
                     self.assertEqual(metadata["extruder"], str(index))
                     self.assertEqual(metadata["volume_type"], "ModelPart")
                     self.assertTrue(all(int(v) == 0 for v in volume.find("mesh").attrib.values()))

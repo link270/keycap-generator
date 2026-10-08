@@ -13,6 +13,7 @@ import tempfile
 from datetime import datetime, timezone
 
 from mesh import inspect_stl
+from package_3mf import write_3mf
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / "scad" / "keycap.scad"
@@ -246,6 +247,12 @@ def export_parts(key, params):
     return {"assembled": f"{key}.stl"}
 
 
+def export_packages(key, params):
+    if params["construction"] == "split":
+        return {role: f"{key}.{role}.3mf" for role in ("shell", "carrier")}
+    return {"assembled": f"{key}.3mf"}
+
+
 def assembly_preview(params, parts):
     """Invert independent print transforms to restore the upright assembly."""
     p = params
@@ -292,6 +299,14 @@ def manifest_files(key, entry):
         if entry["assembly_preview"] != f"{key}.assembly.scad":
             raise ValueError(f"Invalid existing manifest preview for {key}")
         names.add(entry["assembly_preview"])
+    if "packages" in entry:
+        packages = entry["packages"]
+        allowed = ({"shell": f"{key}.shell.3mf", "carrier": f"{key}.carrier.3mf"}
+                   if "parts" in entry and set(entry["parts"]) == {"shell", "carrier"}
+                   else {"assembled": f"{key}.3mf"})
+        if packages != allowed:
+            raise ValueError(f"Invalid existing manifest packages for {key}")
+        names.update(packages.values())
     return names
 
 
@@ -390,8 +405,10 @@ def main(argv=None):
         output = (args.output or ROOT / "output" / config.stem).resolve()
         jobs = {key: export_parts(key, p) for key, p in keys.items()}
         stls = [name for parts in jobs.values() for name in parts.values()]
+        packages = {key: export_packages(key, p) for key, p in keys.items()}
+        package_names = [name for group in packages.values() for name in group.values()]
         previews = {key: f"{key}.assembly.scad" for key, p in keys.items() if p["construction"] == "split"}
-        names = list(previews.values()) + stls + [str(Path(name).with_suffix(".log")) for name in stls] + ["manifest.json"]
+        names = list(previews.values()) + stls + package_names + [str(Path(name).with_suffix(".log")) for name in stls] + ["manifest.json"]
         conflicts = [name for name in names if (output / name).exists()]
         if conflicts and not args.force:
             raise ValueError(f"Output exists ({', '.join(conflicts)}); choose another folder or --force")
@@ -401,9 +418,9 @@ def main(argv=None):
             retained.pop(key, None)
         output.mkdir(parents=True, exist_ok=True)
         manifest = {"generated_utc": datetime.now(timezone.utc).isoformat(), "openscad": version,
-                    "physical_validation": "pending", "slicer_validation": "not performed by exporter",
+                    "units": "millimeter", "physical_validation": "pending", "slicer_validation": "not performed by exporter",
                     "sources": {str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p):
-                                hashlib.sha256(p.read_bytes()).hexdigest() for p in (config, profile, MODEL)}, "keys": retained,
+                                hashlib.sha256(p.read_bytes()).hexdigest() for p in (config, profile, MODEL, Path(__file__).resolve(), ROOT / "scripts/package_3mf.py")}, "keys": retained,
                     "metadata_scope": "Top-level provenance describes the latest update; each key retains its own provenance."}
         provenance = {field: manifest[field] for field in ("generated_utc", "openscad", "sources")}
         with tempfile.TemporaryDirectory(prefix=".export-", dir=output) as staging:
@@ -421,13 +438,17 @@ def main(argv=None):
                         "import": "Print separately in their supplied orientations; do not import as a multicolor object. Dry fit the keyed carrier from below, then glue. Preview restores assembly coordinates."}
                 elif p["legend_mode"] == "multicolor":
                     manifest["keys"][key] = {"settings": p, "parts": parts,
-                        "import": "One object with body and legend parts; preserve shared coordinates. Assign a filament to each part."}
+                        "import": "Open the 3MF as one object with body and legend parts, in millimeters. Verify filament 1/2 assignments. STL fallback: import the pair together as parts; decline inches conversion."}
                 else:
                     manifest["keys"][key] = {"settings": p, **parts["assembled"]}
-                manifest["keys"][key]["provenance"] = provenance
+                for role, filename in packages[key].items():
+                    sources = ({role: stage / jobs[key][role]} if p["construction"] == "split"
+                               else {part: stage / stl for part, stl in jobs[key].items()})
+                    write_3mf(stage / filename, sources, key if role == "assembled" else f"{key}.{role}")
+                manifest["keys"][key].update(packages=packages[key], units="millimeter", provenance=provenance)
             (stage / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
             publish(stage, output, names, obsolete)
-        print(f"Exported {len(keys)} keys ({len(stls)} STL files) to {output}\nMesh checks passed; physical fit and support-free printing remain unverified.")
+        print(f"Exported {len(keys)} keys ({len(stls)} STL files, {len(package_names)} 3MF files; millimeters) to {output}\nMesh checks passed; physical fit and support-free printing remain unverified.")
         return 0
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
