@@ -1,4 +1,4 @@
-// Phase 3: provisional Cherry-like rows and ANSI sizes. Dimensions in mm.
+// Phase 4: provisional Cherry-like rows and ANSI sizes. Dimensions in mm.
 // +X right, +Y rear, +Z up; skirt bottom Z=0. See docs/calibration.md.
 width_u = 1;
 depth_u = 1;
@@ -24,7 +24,13 @@ stabilizer_spacing = 0; // Center-to-center mm; 0 disables auxiliary mounts.
 stabilizer_axis = "x"; // [x,y]
 stabilizer_fit = 0.1;
 entry_chamfer = 0.15;
-legend_mode = "recessed"; // [blank,recessed,multicolor]
+construction = "single"; // [single,split]
+assembly_clearance = 0.15; // Per-side XY gap, independent of socket fit.
+glue_gap = 0.1; // Axial gap below roof; perimeter stops set the seated height.
+carrier_thickness = 1.0;
+bridge_width = 0; // 0 disables stencil grid; used only for insert/window modes.
+bridge_pitch = 2.4;
+legend_mode = "recessed"; // [blank,recessed,multicolor,insert,window]
 legend = "A";
 legend_font = "Liberation Sans:style=Bold";
 legend_size = 5;
@@ -33,7 +39,7 @@ legend_depth = 0.6;
 legend_x = 0;
 legend_y = 0;
 orientation = "front"; // [front,upright]
-part = "assembled"; // [assembled,body,legend]
+part = "assembled"; // [assembled,body,legend,shell,carrier]
 
 $fn = 64;
 bw = base_width + (width_u-1)*key_pitch;
@@ -44,6 +50,12 @@ mounts = stabilizer_spacing == 0 ? [[0,0]] :
     concat([[0,0]], [for(side=[-1,1]) stabilizer_axis == "x" ?
         [side*stabilizer_spacing/2,0] : [0,side*stabilizer_spacing/2]]);
 eps = 0.01;
+split_z = height-dish_depth-abs(tan(top_tilt))*td/2-roof;
+carrier_top = split_z-glue_gap;
+carrier_bottom = carrier_top-carrier_thickness;
+pocket_w = tw-2*wall;
+pocket_d = td-2*wall;
+split_legend = legend_mode == "insert" || legend_mode == "window";
 rim_front_height = height - tan(top_tilt)*td/2;
 front_slope = (bd-td)/2/rim_front_height;
 front_angle = 90 + atan(front_slope);
@@ -56,8 +68,19 @@ assert(width_u >= 1 && width_u <= 6.25 && floor(width_u*4) == width_u*4 && (dept
 assert(stabilizer_spacing >= 0 && (stabilizer_axis == "x" || stabilizer_axis == "y"), "Invalid stabilizers.");
 assert(stabilizer_spacing == 0 || (stabilizer_spacing > 2*stem_diameter && stabilizer_spacing/2+stem_diameter/2+wall < (stabilizer_axis == "x" ? tw : td)/2), "Stabilizers intersect mounts or walls.");
 assert(orientation == "front" || orientation == "upright", "Unsupported orientation.");
-assert(legend_mode == "blank" || legend_mode == "recessed" || legend_mode == "multicolor", "Unsupported legend mode.");
-assert(part == "assembled" || part == "body" || part == "legend", "Unsupported part.");
+assert(construction == "single" || construction == "split", "Unsupported construction.");
+assert(legend_mode == "blank" || legend_mode == "recessed" || legend_mode == "multicolor" || split_legend, "Unsupported legend mode.");
+assert(!split_legend || construction == "split", "Insert/window require split construction.");
+assert(construction != "split" || legend_mode != "multicolor", "Use insert for separately printed colors.");
+assert(part == "assembled" || (construction == "split" ? (part == "shell" || part == "carrier") : (part == "body" || part == "legend")), "Unsupported part for construction.");
+assert(assembly_clearance >= .05 && assembly_clearance <= .4 && glue_gap >= 0 && glue_gap <= .3 && carrier_thickness >= .8 && carrier_thickness <= 2, "Invalid assembly clearance/plate.");
+assert(bridge_width == 0 || (bridge_width >= .8 && bridge_pitch >= bridge_width+1.2 && bridge_pitch <= 10), "Invalid stencil grid.");
+assert(construction != "split" || (carrier_bottom > stem_bottom+socket_depth+.8 &&
+       (stabilizer_axis == "x" ? pocket_w : pocket_d)/2-assembly_clearance > stabilizer_spacing/2+stem_diameter/2+.8), "Carrier too low or too small for mounts.");
+assert(!split_legend || (abs(legend_x)+(legend_width > 0 ? legend_width/2 : legend_size) < pocket_w/2-assembly_clearance-1 &&
+       abs(legend_y)+(legend_width > 0 ? legend_size/2 : legend_size) < pocket_d/2-assembly_clearance-1), "Legend must stay inside carrier bonding rim.");
+assert(!split_legend || legend_x+(legend_width > 0 ? legend_width/2 : legend_size)+legend_y+(legend_width > 0 ? legend_size/2 : legend_size) <
+       (pocket_w+pocket_d)/2-2-sqrt(2)*(assembly_clearance+.8), "Legend overlaps keyed corner bonding rim.");
 assert(part != "legend" || legend_mode == "multicolor", "Legend part requires multicolor mode.");
 assert(base_width < key_pitch && base_depth < key_pitch, "Cap must fit the key pitch.");
 assert(top_width < base_width && top_depth < base_depth, "Shell must taper inward.");
@@ -76,7 +99,7 @@ assert(stem_diameter+2*wall < min(top_width,top_depth), "Mount intersects cavity
 assert(stem_bottom+socket_depth+0.8 < height-dish_depth-abs(tan(top_tilt))*(stem_diameter/2+(stabilizer_axis == "y" ? stabilizer_spacing/2 : 0))-(legend_mode != "blank" ? legend_depth : 0),
        "Socket approaches the typing surface.");
 assert(stem_bottom < height-dish_depth-roof-abs(tan(top_tilt))*(stem_diameter/2+(stabilizer_axis == "y" ? stabilizer_spacing/2 : 0)), "Mount cannot meet roof.");
-assert(legend_mode == "blank" || (len(legend) >= 1 && len(legend) <= 12 && legend_size > 0 && legend_depth > 0 && roof-legend_depth >= 0.8),
+assert(legend_mode == "blank" || (len(legend) >= 1 && len(legend) <= 12 && legend_size > 0 && (split_legend || (legend_depth > 0 && roof-legend_depth >= 0.8))),
        "Use a short legend and retain at least 0.8 mm of roof below it.");
 assert(legend_width >= 0 && (legend_mode == "blank" || len(legend) == 1 || legend_width > 0), "Text legends require legend_width.");
 assert(abs(legend_x)+(legend_width > 0 ? legend_width/2 : legend_size) < tw/2-corner_radius-.5 &&
@@ -192,8 +215,86 @@ module keycap() {
     }
 }
 
-// Apply this transform to every part unchanged. The legend intentionally floats
-// in the shared coordinates until assembled with the body in the slicer.
-if(orientation == "front")
-    translate([0,0,bd/2*sin(front_angle)]) rotate([front_angle,0,0]) keycap();
-else keycap();
+// A clipped rear-right corner keys the carrier orientation. The pocket widens
+// toward the open underside, so the whole carrier has a straight +Z insertion path.
+module carrier_outline(inset=0) {
+    offset(delta=-inset) polygon([
+        [-pocket_w/2,-pocket_d/2], [pocket_w/2,-pocket_d/2],
+        [pocket_w/2,pocket_d/2-2], [pocket_w/2-2,pocket_d/2],
+        [-pocket_w/2,pocket_d/2]]);
+}
+
+module split_cavity() {
+    hull() {
+        translate([0,0,-eps]) linear_extrude(height=eps)
+            polygon(outline(bw-2*wall,bd-2*wall,max(.2,corner_radius-wall)));
+        translate([0,0,carrier_bottom]) linear_extrude(height=eps) carrier_outline();
+    }
+    translate([0,0,carrier_bottom]) linear_extrude(height=split_z-carrier_bottom)
+        carrier_outline();
+}
+
+// Full-height bridges keep islands attached AND leave a straight insertion path.
+module stencil_outline() {
+    difference() {
+        translate([legend_x,legend_y]) legend_text();
+        if(bridge_width > 0) {
+            for(x=[-ceil(tw/bridge_pitch):ceil(tw/bridge_pitch)])
+                translate([legend_x+x*bridge_pitch,0]) square([bridge_width,bd*2],center=true);
+            for(y=[-ceil(td/bridge_pitch):ceil(td/bridge_pitch)])
+                translate([0,legend_y+y*bridge_pitch]) square([bw*2,bridge_width],center=true);
+        }
+    }
+}
+
+module split_shell() {
+    difference() {
+        outside();
+        split_cavity();
+        if(split_legend) translate([0,0,-eps]) linear_extrude(height=height*3) stencil_outline();
+        else if(legend_mode == "recessed") legend_cut();
+    }
+}
+
+module split_carrier() {
+    difference() {
+        union() {
+            translate([0,0,carrier_bottom]) linear_extrude(height=carrier_thickness)
+                carrier_outline(assembly_clearance);
+            // A 0.8 mm perimeter seating rim fixes height while retaining an
+            // axial glue gap over the rest of the plate. It avoids the glyphs.
+            if(glue_gap > 0) translate([0,0,carrier_top-eps]) linear_extrude(height=glue_gap+eps)
+                difference() { carrier_outline(assembly_clearance); carrier_outline(assembly_clearance+.8); }
+            for(pos=mounts) translate([pos[0],pos[1],stem_bottom])
+                cylinder(d=stem_diameter,h=carrier_top-stem_bottom);
+            if(legend_mode == "insert") intersection() {
+                outside();
+                translate([0,0,carrier_top-eps]) linear_extrude(height=height*2)
+                    offset(delta=-assembly_clearance) stencil_outline();
+            }
+        }
+        for(i=[0:len(mounts)-1]) translate([mounts[i][0],mounts[i][1],0])
+            socket(i == 0 ? socket_fit : stabilizer_fit);
+    }
+}
+
+module selected_part() {
+    if(construction == "single") keycap();
+    else if(part == "shell") split_shell();
+    else if(part == "carrier") split_carrier();
+    else {
+        color("SlateGray") render() split_shell();
+        color("Ivory") render() split_carrier();
+    }
+}
+
+// Insert carriers stand on their flat front plate edge. Other carriers print
+// roof-side down with sockets facing up. Upright preserves assembly coordinates.
+if(orientation == "front" && construction == "split" && part == "carrier") {
+    if(legend_mode == "insert")
+        translate([0,0,pocket_d/2-assembly_clearance]) rotate([90,0,0]) selected_part();
+    else translate([0,0,split_z]) rotate([180,0,0]) selected_part();
+}
+else if(orientation == "front")
+    translate([0,0,bd/2*sin(front_angle)]) rotate([front_angle,0,0]) selected_part();
+else selected_part();

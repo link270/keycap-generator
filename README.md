@@ -1,6 +1,6 @@
 # Keycap Generator
 
-An OpenSCAD keycap generator for FDM calibration with a 0.4 mm nozzle. Phases 1-3 implement a provisional Cherry-like ANSI 104 set, adjustable MX-style switch/stabilizer sockets, and blank, recessed, or flush multicolor text legends. This provisional profile is not an exact commercial Cherry reproduction.
+An OpenSCAD keycap generator for FDM calibration with a 0.4 mm nozzle. Phases 1-4 implement a provisional Cherry-like ANSI 104 set, adjustable MX-style switch/stabilizer sockets, blank, recessed, or flush multicolor text legends, and separately printed shell/carrier assemblies with inserts or backed windows. This provisional profile is not an exact commercial Cherry reproduction.
 
 ## Run it
 
@@ -15,6 +15,9 @@ python scripts/export.py
 
 # Export the complete provisional ANSI 104 set.
 python scripts/export.py --config configs/ansi104.json
+
+# Export 12 separate shell/carrier assemblies (24 STLs).
+python scripts/export.py --config configs/split.json
 
 # Export five multicolor keys as ten aligned body/legend STLs.
 python scripts/export.py --config configs/multicolor.json
@@ -51,9 +54,15 @@ See the [ANSI layout guide](docs/ansi104.md) for dimensions, sources, abbreviati
 
 Use `configs/multicolor.json` for A, B, O, 8, and a small exclamation mark. Each key exports `<id>.body.stl` and `<id>.legend.stl`. Import the pair together as **one object with two parts**, preserve their shared coordinates, and assign a filament to each part. Do not drop the legend onto the bed or arrange the parts independently. STL files contain geometry, not color assignments.
 
-The multicolor preset uses a 1.2 mm colored surface layer and a 2.0 mm roof, leaving 0.8 mm backing; the recessed preset keeps its original 0.6/1.6 mm values. These are same-print material boundaries with no assembly gap. Separately printed, glued inserts are a later phase. See the [multicolor guide](docs/multicolor.md) for import steps and test evidence.
+The multicolor preset uses a 1.2 mm colored surface layer and a 2.0 mm roof, leaving 0.8 mm backing; the recessed preset keeps its original 0.6/1.6 mm values. These are same-print material boundaries with no assembly gap. For separately printed, glued parts use the Phase 4 split workflow below. See the [multicolor guide](docs/multicolor.md) for import steps and test evidence.
 
 In OpenSCAD, set `legend_mode="multicolor"` and use `part="assembled"` for an F5 color preview, or `part="body"` / `part="legend"` for separate exports. Exporting the assembled model to STL combines the geometry and loses material separation. The helper exports the correct pair automatically.
+
+## Separate shell and carrier
+
+Use `configs/split.json` to generate separate outer shells and socket carriers. The carrier slides into a keyed seat from below, with independent assembly clearance, glue allowance, and seating stops. `legend_mode="insert"` adds flush carrier posts for glued two-tone keys; `legend_mode="window"` cuts the shell over a continuous carrier backing for recessed shine-through. Choose a translucent carrier material in your slicer. Optional stencil bridges retain enclosed shell islands in these two modes.
+
+Each key exports `.shell.stl`, `.carrier.stl`, and an `.assembly.scad` reference. **Print the STLs separately in their own orientations**; the assembly preview restores their assembled coordinates. These are not the aligned same-print multicolor parts. See the [split assembly guide](docs/split.md) for configuration, printing, glue-fit calibration, and limitations. Insert carriers and the spacebar shell have documented slicing warnings; actual assembly, full travel, and light transmission remain unverified.
 
 ## Print and validate
 

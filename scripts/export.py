@@ -23,6 +23,8 @@ DEFAULTS = {
     "dish_depth": 0.7, "stem_diameter": 6.2, "stem_bottom": 0,
     "socket_span": 4.1, "socket_arm": 1.17, "socket_depth": 3.8, "socket_fit": 0.1,
     "stabilizer_spacing": 0, "stabilizer_axis": "x", "stabilizer_fit": 0.1,
+    "construction": "single", "assembly_clearance": .15, "glue_gap": .1,
+    "carrier_thickness": 1.0, "bridge_width": 0, "bridge_pitch": 2.4,
     "entry_chamfer": 0.15, "legend_mode": "recessed", "legend": "A",
     "legend_font": "Liberation Sans:style=Bold", "legend_size": 5, "legend_width": 0, "legend_depth": 0.6,
     "legend_x": 0, "legend_y": 0, "orientation": "front",
@@ -71,7 +73,13 @@ def validate(p):
         stab_span, stab_arm = p["socket_span"]+p["stabilizer_fit"], p["socket_arm"]+p["stabilizer_fit"]
         require(stab_span > stab_arm > 0 and p["stem_diameter"]/2-math.hypot(stab_span/2+p["entry_chamfer"], stab_arm/2+p["entry_chamfer"]) >= .6, "Invalid stabilizer fit/wall")
     require(p["orientation"] in ("front", "upright"), "Unsupported orientation")
-    require(p["legend_mode"] in ("blank", "recessed", "multicolor"), "Unsupported legend mode")
+    require(p["construction"] in ("single", "split"), "Unsupported construction")
+    require(p["legend_mode"] in ("blank", "recessed", "multicolor", "insert", "window"), "Unsupported legend mode")
+    split_legend = p["legend_mode"] in ("insert", "window")
+    require(not split_legend or p["construction"] == "split", "Insert/window require split construction")
+    require(p["construction"] != "split" or p["legend_mode"] != "multicolor", "Use insert for separately printed colors")
+    require(.05 <= p["assembly_clearance"] <= .4 and 0 <= p["glue_gap"] <= .3 and .8 <= p["carrier_thickness"] <= 2, "Invalid assembly clearance/plate")
+    require(p["bridge_width"] == 0 or (.8 <= p["bridge_width"] and p["bridge_width"]+1.2 <= p["bridge_pitch"] <= 10), "Invalid stencil grid")
     require(15 <= p["key_pitch"] <= 25, "key_pitch must be between 15 and 25 mm")
     for axis in ("width", "depth"):
         require(8 <= p[f"top_{axis}"] < p[f"base_{axis}"] < p["key_pitch"], f"Invalid tapered {axis}")
@@ -101,10 +109,18 @@ def validate(p):
     ly = p["legend_size"]/2 if p["legend_width"] else p["legend_size"]
     require(abs(p["legend_x"])+lx < tw/2-p["corner_radius"]-.5 and
             abs(p["legend_y"])+ly < td/2-p["corner_radius"]-.5, "Legend outside safe area")
+    if p["construction"] == "split":
+        split_z = p["height"]-p["dish_depth"]-abs(slope)*td/2-p["roof"]
+        require(split_z-p["glue_gap"]-p["carrier_thickness"] > p["stem_bottom"]+p["socket_depth"]+.8, "Carrier too low for blind sockets")
+        require((tw if p["stabilizer_axis"] == "x" else td)/2-p["wall"]-p["assembly_clearance"] > p["stabilizer_spacing"]/2+p["stem_diameter"]/2+.8, "Carrier too small for mounts")
+        if split_legend:
+            require(abs(p["legend_x"])+lx < tw/2-p["wall"]-p["assembly_clearance"]-1 and
+                    abs(p["legend_y"])+ly < td/2-p["wall"]-p["assembly_clearance"]-1, "Legend must stay inside carrier bonding rim")
+            require(p["legend_x"]+lx+p["legend_y"]+ly < (tw+td)/2-2*p["wall"]-2-math.sqrt(2)*(p["assembly_clearance"]+.8), "Legend overlaps keyed corner bonding rim")
     if p["legend_mode"] != "blank":
         require(1 <= len(p["legend"]) <= 12 and p["legend"].strip() and all(32 <= ord(c) <= 126 for c in p["legend"]), "Use 1-12 printable ASCII characters")
         require(len(p["legend"]) == 1 or p["legend_width"] > 0, "Text legends require an explicit legend_width")
-        require(p["legend_depth"] > 0 and p["roof"]-p["legend_depth"] >= 0.8,
+        require(split_legend or (p["legend_depth"] > 0 and p["roof"]-p["legend_depth"] >= 0.8),
                 "Legend must leave at least 0.8 mm of roof backing")
     return p
 
@@ -177,13 +193,51 @@ def render(executable, params, destination, timeout=180):
     if not destination.is_file():
         raise ValueError(f"OpenSCAD produced no STL for {destination.name}:\n{log.strip()}")
     is_legend = params.get("part") == "legend" and params["legend_mode"] == "multicolor"
-    return inspect_stl(destination, require_connected=not is_legend, require_on_bed=not is_legend), log
+    reference_carrier = params["construction"] == "split" and params.get("part") == "carrier" and params["orientation"] == "upright"
+    try:
+        mesh = inspect_stl(destination, require_connected=not is_legend, require_on_bed=not (is_legend or reference_carrier))
+    except ValueError as exc:
+        if params["construction"] == "split":
+            raise ValueError(f"{exc}. Split parts must be connected; enable/adjust stencil bridges to retain letter islands.") from exc
+        raise
+    if params["construction"] == "split" and params.get("part") == "carrier" and params["legend_mode"] == "insert":
+        td = params["top_depth"]+(params["depth_u"]-1)*params["key_pitch"]
+        split_z = params["height"]-params["dish_depth"]-abs(math.tan(math.radians(params["top_tilt"])))*td/2-params["roof"]
+        highest = mesh["bounds_mm"][1][2] if params["orientation"] == "upright" else -mesh["bounds_mm"][0][1]
+        if highest <= split_z+.01:
+            raise ValueError("Insert vanished after stencil/clearance cuts; enlarge the legend or reduce clearance/bridges")
+    return mesh, log
 
 
 def export_parts(key, params):
+    if params["construction"] == "split":
+        return {"shell": f"{key}.shell.stl", "carrier": f"{key}.carrier.stl"}
     if params["legend_mode"] == "multicolor":
         return {"body": f"{key}.body.stl", "legend": f"{key}.legend.stl"}
     return {"assembled": f"{key}.stl"}
+
+
+def assembly_preview(params, parts):
+    """Invert independent print transforms to restore the upright assembly."""
+    p = params
+    bd = p["base_depth"]+(p["depth_u"]-1)*p["key_pitch"]
+    td = p["top_depth"]+(p["depth_u"]-1)*p["key_pitch"]
+    angle = 90+math.degrees(math.atan((bd-td)/2/(p["height"]-math.tan(math.radians(p["top_tilt"]))*td/2)))
+    lines = ['// Assembly reference only. Print the shell/carrier STLs separately.']
+    for role, filename in parts.items():
+        color = "SlateGray" if role == "shell" else "Ivory"
+        transform = ""
+        if p["orientation"] == "front":
+            if role == "shell":
+                rotation, offset = angle, bd/2*math.sin(math.radians(angle))
+            elif p["legend_mode"] == "insert":
+                rotation, offset = 90, (td-2*p["wall"])/2-p["assembly_clearance"]
+            else:
+                rotation = 180
+                offset = p["height"]-p["dish_depth"]-abs(math.tan(math.radians(p["top_tilt"])))*td/2-p["roof"]
+            transform = f"rotate([{-rotation},0,0]) translate([0,0,{-offset}]) "
+        lines.append(f'color("{color}") {transform}import("{filename}");')
+    return "\n".join(lines)+"\n"
 
 
 def main(argv=None):
@@ -228,7 +282,8 @@ def main(argv=None):
         output = (args.output or ROOT / "output" / config.stem).resolve()
         jobs = {key: export_parts(key, p) for key, p in keys.items()}
         stls = [name for parts in jobs.values() for name in parts.values()]
-        names = stls + [str(Path(name).with_suffix(".log")) for name in stls] + ["manifest.json"]
+        previews = {key: f"{key}.assembly.scad" for key, p in keys.items() if p["construction"] == "split"}
+        names = list(previews.values()) + stls + [str(Path(name).with_suffix(".log")) for name in stls] + ["manifest.json"]
         conflicts = [name for name in names if (output / name).exists()]
         if conflicts and not args.force:
             raise ValueError(f"Output exists ({', '.join(conflicts)}); choose another folder or --force")
@@ -246,7 +301,11 @@ def main(argv=None):
                     mesh, log = render(executable, p | {"part": role}, stage / filename)
                     (stage / Path(filename).with_suffix(".log")).write_text(log, encoding="utf-8")
                     parts[role] = {"file": filename, "mesh": mesh}
-                if p["legend_mode"] == "multicolor":
+                if p["construction"] == "split":
+                    (stage / previews[key]).write_text(assembly_preview(p, jobs[key]), encoding="utf-8")
+                    manifest["keys"][key] = {"settings": p, "parts": parts, "assembly_preview": previews[key],
+                        "import": "Print separately in their supplied orientations; do not import as a multicolor object. Dry fit the keyed carrier from below, then glue. Preview restores assembly coordinates."}
+                elif p["legend_mode"] == "multicolor":
                     manifest["keys"][key] = {"settings": p, "parts": parts,
                         "import": "One object with body and legend parts; preserve shared coordinates. Assign a filament to each part."}
                 else:

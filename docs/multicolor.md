@@ -1,6 +1,6 @@
 # Flush multicolor keycaps
 
-Phase 2 supplies five provisional 1u home-row keys: A, B, O, 8, and a small exclamation mark. Each has a body STL and a matching legend STL. They are intended to print together as one multicolor object; separately printed inserts with glue clearance come later.
+Phase 2 supplies five provisional 1u home-row keys: A, B, O, 8, and a small exclamation mark. Each has a body STL and a matching legend STL. They are intended to print together as one multicolor object; separately printed inserts with glue clearance use the [Phase 4 split workflow](split.md).
 
 ## Generate
 

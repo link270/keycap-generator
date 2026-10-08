@@ -128,3 +128,30 @@ Four multicolor text samples were exported as eight aligned STLs and sliced via 
 These toolpath quantities exclude a purge tower and do not establish small-text readability, color quality, or physical strength. The full multicolor layout has not been rendered; the four pairs exercise ordinary fitted text, rows, a wide key, and a vertical key. A full-keyboard overview assembled from the actual 104 single-material STLs was visually inspected.
 
 Exports/manifests: `output/ansi104/` and `output/ansi104-multicolor-samples/`. Generic slicing logs, G-code, and reports: `work/phase3-full/`, `work/phase3-layers/`, `work/phase3-multicolor/`, and `work/phase3-prototypes/`. All generated evidence remains ignored. Physical fit, neighboring-key clearance, row feel, stabilizer travel, spacebar warping, and support-free quality remain pending. Print the original socket-fit batch before stabilized samples and a full set.
+
+## Phase 4 separate assembly evidence (2026-10-08)
+
+Phase 3 was committed as `fe9dfc8` before starting this implementation. The Phase 4 batch in `configs/split.json` contains 12 shell/carrier pairs (24 STLs) and 12 assembly-reference SCAD files. See [split assembly guide](split.md) for the print/assembly distinction, parameters, and physical procedure.
+
+The provisional seat uses 0.15 mm per-side XY clearance, 0.10 mm axial glue allowance, a 1.0 mm carrier plate, and a 0.8 mm perimeter seating rim. The rear-right clipped corner locates orientation. Additional O samples use 0.10/0.20 mm XY clearance without changing socket compensation. Insert/window legends use 4 mm font size; island samples use 0.8 mm stencil bars at 2.4 mm pitch. Window I disables bridges. These dimensions are design/calibration choices, not measured FDM fits.
+
+All 24 parts rendered without OpenSCAD warnings and passed closed edges, winding, one connected component, positive volume, and bed-placement checks. All 12 shells are connected, including A/B/O/8 islands. The split geometry regressions verify flush curved insert surfaces, actual clearance gaps, continuous window backing, unchanged socket depth across assembly tolerances, and volume preservation between assembly and print orientations. Imported shell/carrier geometry has no intersections at four sampled insertion positions below the seat; at the seated position only the intended zero-thickness stop contact remains. The straight extruded posts and downward-widening pocket provide a modeled insertion path; actual insertion force and surface roughness are untested.
+
+The full regression run passed 34 tests; the subsequent targeted run passed all seven assembly tests, including the added erased-insert check. Together these cover 22 unit/export tests, 12 rendered-geometry tests, and one existing multicolor slicer integration test (35 tests). A final targeted configuration check also covers custom legends approaching the keyed corner. An unbridged O is correctly rejected as a disconnected shell, and a deliberately erased tiny insert is rejected instead of exporting a plain carrier. The insertion test initially treated intended planar seating contact as a collision; it now tests the approach separately and limits seated contact to a zero-thickness sheet. No geometry was changed to hide the result.
+
+The six auxiliary/central sockets on the exported split Enter and spacebar carriers were also checked at their explicit centers and 3.8 mm blind depth. Actual assembled previews and an exploded view were inspected. Existing recessed and same-print multicolor regressions still pass; bridges are confined to insert/window modes.
+
+Every part sliced in PrusaSlicer 2.9.3 using `configs/slicer-check.ini`: 0.4 mm nozzle, 0.2 mm layers, no supports, three perimeters, 20% infill, and a 3 mm brim. Seventeen parts have no reported stability warnings. The seven warning-bearing parts are:
+
+| Part | Warning |
+| --- | --- |
+| insert-a.carrier, insert-o.carrier, insert-8.carrier | Loose extrusions |
+| insert-b.carrier | Low bed adhesion and loose extrusions |
+| clearance-010.carrier, clearance-020.carrier | Loose extrusions |
+| split-space.shell | Collapsing overhang and loose extrusions |
+
+The blank/recessed/window pairs and split Enter pair are warning-free in this generic check. Insert carriers print on a narrow plate edge and require close inspection of unsupported stem/post paths; support may be needed. Other carriers print roof-side down, which removed the need for their side-oriented stems in the calibration preset. A preliminary side-oriented A/B/O/8 trial produced the same carrier warnings, while their shells were warning-free; preserve this result. No physical support-free claim follows from either result.
+
+Pending physical work: start with the original switch-fit samples, then dry-fit split-blank/window-i and compare the three O assembly clearances. Measure seating, seam width, flushness, full switch travel, glue strength, and stencil/post durability. The flat carrier plate occupies more of the cavity than the original dished underside and needs a fresh housing-clearance test. Test a contrasting carrier for two-tone appearance and a translucent carrier for illumination; the central stem, infill, material, and adhesive may block/attenuate light. Check stabilized Enter/space separately before a full layout. Phase 4 optical behavior, physical fit, and 0.15/0.30 mm print performance have not been validated.
+
+Exports and manifests: `output/split/`. Generic slicer reports/logs/G-code and previews: `work/phase4-validation/`; first orientation trial: `work/phase4-first/`. These files are ignored, and the generic G-code must not be used as printer-ready instructions. Phase 4 is committed with this evidence at the user's request; physical phase-completion gates remain open.
