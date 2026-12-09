@@ -20,6 +20,9 @@ python scripts/export.py
 # Export the complete provisional ANSI 104 set.
 python scripts/export.py --config configs/ansi104.json
 
+# Export just the 17 ANSI numpad keys.
+python scripts/export.py --config configs/numpad.json
+
 # Export 12 separate shell/carrier assemblies (24 STLs).
 python scripts/export.py --config configs/split.json
 

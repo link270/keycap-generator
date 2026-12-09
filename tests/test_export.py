@@ -93,6 +93,21 @@ class ExportFailureTests(unittest.TestCase):
             self.assertIn('legend="\\\""', args[0])
             self.assertFalse(kwargs.get("shell", False))
 
+    def test_one_piece_mesh_failure_retries_with_cgal(self):
+        manifold_log = "Top level object is a 3D object (manifold):"
+        failure = ValueError("mesh is not closed with consistent winding")
+        with tempfile.TemporaryDirectory() as folder:
+            destination = Path(folder) / "cap.stl"
+            destination.write_bytes(b"invalid Manifold mesh")
+            with patch.object(export, "render_stl", side_effect=[manifold_log, "CGAL log"]) as render_stl, \
+                 patch.object(export, "inspect_stl", side_effect=[failure, {"closed": True}]):
+                mesh, log = export.render("openscad", export.DEFAULTS, destination)
+
+        self.assertEqual(mesh, {"closed": True})
+        self.assertIn("Retrying with CGAL", log)
+        self.assertNotIn("--backend=CGAL", render_stl.call_args_list[0].args[0])
+        self.assertIn("--backend=CGAL", render_stl.call_args_list[1].args[0])
+
     def test_failed_render_keeps_existing_output(self):
         with tempfile.TemporaryDirectory() as folder:
             output = Path(folder)

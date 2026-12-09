@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "profile": "profiles/cherry-like.json",
+  "expected_count": 17,
+  "settings": {
+    "orientation": "front"
+  },
+  "keys": [
+    {
+      "id": "num-lock",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "Num",
+        "legend_size": 2.8,
+        "legend_width": 9
+      }
+    },
+    {
+      "id": "num-divide",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "/"
+      }
+    },
+    {
+      "id": "num-multiply",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "*"
+      }
+    },
+    {
+      "id": "num-minus",
+      "settings": {
+        "row": 1,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "-"
+      }
+    },
+    {
+      "id": "num-7",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "7"
+      }
+    },
+    {
+      "id": "num-8",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "8"
+      }
+    },
+    {
+      "id": "num-9",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "9"
+      }
+    },
+    {
+      "id": "num-plus",
+      "settings": {
+        "row": 2,
+        "width_u": 1,
+        "depth_u": 2,
+        "legend": "+",
+        "stabilizer_spacing": 23.8,
+        "stabilizer_axis": "y",
+        "top_tilt": 0,
+        "height": 10.2
+      }
+    },
+    {
+      "id": "num-4",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "4"
+      }
+    },
+    {
+      "id": "num-5",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "5"
+      }
+    },
+    {
+      "id": "num-6",
+      "settings": {
+        "row": 3,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "6"
+      }
+    },
+    {
+      "id": "num-1",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "1"
+      }
+    },
+    {
+      "id": "num-2",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "2"
+      }
+    },
+    {
+      "id": "num-3",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "3"
+      }
+    },
+    {
+      "id": "num-enter",
+      "settings": {
+        "row": 4,
+        "width_u": 1,
+        "depth_u": 2,
+        "legend": "Ent",
+        "legend_size": 2.8,
+        "legend_width": 9,
+        "stabilizer_spacing": 23.8,
+        "stabilizer_axis": "y",
+        "top_tilt": 0,
+        "height": 10.2
+      }
+    },
+    {
+      "id": "num-0",
+      "settings": {
+        "row": 5,
+        "width_u": 2,
+        "depth_u": 1,
+        "legend": "0",
+        "stabilizer_spacing": 23.8
+      }
+    },
+    {
+      "id": "num-decimal",
+      "settings": {
+        "row": 5,
+        "width_u": 1,
+        "depth_u": 1,
+        "legend": "."
+      }
+    }
+  ]
+}

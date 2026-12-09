@@ -204,11 +204,7 @@ def find_openscad(explicit=None):
     raise ValueError("OpenSCAD not found; supply --openscad PATH")
 
 
-def render(executable, params, destination, timeout=180):
-    command = [executable, "--hardwarnings", "--export-format", "binstl", "-o", str(destination)]
-    for name, value in params.items():
-        command += ["-D", f"{name}={json.dumps(value, ensure_ascii=True, allow_nan=False)}"]
-    command.append(str(MODEL))
+def render_stl(command, destination, timeout):
     result = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=timeout)
     log = result.stdout + result.stderr
     # OpenSCAD 2021 can return success after an assertion error; inspect diagnostics too.
@@ -216,6 +212,15 @@ def render(executable, params, destination, timeout=180):
         raise ValueError(f"OpenSCAD failed for {destination.name}:\n{log.strip()}")
     if not destination.is_file():
         raise ValueError(f"OpenSCAD produced no STL for {destination.name}:\n{log.strip()}")
+    return log
+
+
+def render(executable, params, destination, timeout=180):
+    command = [executable, "--hardwarnings", "--export-format", "binstl", "-o", str(destination)]
+    for name, value in params.items():
+        command += ["-D", f"{name}={json.dumps(value, ensure_ascii=True, allow_nan=False)}"]
+    command.append(str(MODEL))
+    log = render_stl(command, destination, timeout)
     is_legend = params.get("part") == "legend" and params["legend_mode"] == "multicolor"
     reference_carrier = params["construction"] == "split" and params.get("part") == "carrier" and params["orientation"] == "upright"
     try:
@@ -223,7 +228,13 @@ def render(executable, params, destination, timeout=180):
     except ValueError as exc:
         if params["construction"] == "split":
             raise ValueError(f"{exc}. Split parts must be connected; enable/adjust stencil bridges to retain letter islands.") from exc
-        raise
+        if params["legend_mode"] == "multicolor" or "Top level object is a 3D object (manifold):" not in log:
+            raise
+        # Retry only one-piece caps so paired volumes always use the same backend.
+        destination.unlink()
+        retry_log = render_stl([executable, "--backend=CGAL", *command[1:]], destination, timeout)
+        mesh = inspect_stl(destination)
+        log += f"\nRetrying with CGAL after mesh validation failed: {exc}\n{retry_log}"
     if params["construction"] == "split" and params.get("part") == "carrier" and params["legend_mode"] == "insert":
         td = params["top_depth"]+(params["depth_u"]-1)*params["key_pitch"]
         split_z = params["height"]-params["dish_depth"]-abs(math.tan(math.radians(params["top_tilt"])))*td/2-params["roof"]

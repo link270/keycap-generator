@@ -12,7 +12,7 @@ OpenSCAD must be installed for previews and exports. The interface tries the sam
 
 ## Typical workflow
 
-1. Load a preset batch or open an existing configuration. The initial batch is `calibration`; `ansi104` contains the complete provisional layout.
+1. Load a preset batch or open an existing configuration. The initial batch is `calibration`. Choose `ansi104` for the complete provisional layout or `numpad` for its 17 numpad keys.
 2. Choose a profile preset or use **Custom profile** to open a profile JSON file. Profile changes preserve batch/per-key overrides, including the ANSI spacebar and vertical numpad safeguards.
 3. Select keys in the list. Use Ctrl/Shift for several keys, or **Select all** for the whole configuration.
 4. Edit settings in the Key & legend, Shape, Switch fit, and Assembly tabs. Each tab scrolls if the window is small. Only changed fields apply to selected keys; fields with differing values display `<mixed>`.
